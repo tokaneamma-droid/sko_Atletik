@@ -1,0 +1,2756 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Informasi Raport Olahraga Cabang Olahraga Atletik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f7fb;--surface:#ffffff;--surface-2:#eef3f9;--ink:#0f172a;--muted:#475569;--line:#dbe3ee;
+    --primary:#1d4ed8;--primary-ink:#ffffff;--primary-soft:#dbeafe;
+    --accent:#0f766e;--accent-soft:#ccfbf1;
+    --warn:#b45309;--warn-soft:#fef3c7;
+    --danger:#b91c1c;--danger-soft:#fee2e2;
+    --ok:#15803d;--ok-soft:#dcfce7;
+    --radius:14px;--shadow:0 6px 24px -8px rgba(15,23,42,.08);
+    --side:272px;
+  }
+  [data-theme="dark"]{
+    --bg:#0b1220;--surface:#111a2e;--surface-2:#17233c;--ink:#f1f5f9;--muted:#94a3b8;--line:#22304d;
+    --primary:#60a5fa;--primary-ink:#071326;--primary-soft:#172b52;
+    --accent:#2dd4bf;--accent-soft:#103a38;
+    --warn:#fbbf24;--warn-soft:#3b2709;
+    --danger:#f87171;--danger-soft:#3d1215;
+    --ok:#4ade80;--ok-soft:#0d331d;
+    --shadow:0 10px 30px -10px rgba(0,0,0,.5);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0b1220;--surface:#111a2e;--surface-2:#17233c;--ink:#f1f5f9;--muted:#94a3b8;--line:#22304d;
+      --primary:#60a5fa;--primary-ink:#071326;--primary-soft:#172b52;
+      --accent:#2dd4bf;--accent-soft:#103a38;
+      --warn:#fbbf24;--warn-soft:#3b2709;
+      --danger:#f87171;--danger-soft:#3d1215;
+      --ok:#4ade80;--ok-soft:#0d331d;
+      --shadow:0 10px 30px -10px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit;text-decoration:none}
+
+  /* Layout */
+  .shell{display:flex;min-height:100vh}
+  .side{width:var(--side);background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:40;transition:transform .25s ease}
+  .brand{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
+  .crest{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#1e3a8a,#0f766e);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0}
+  .brand h1{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+  .brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+  .nav{padding:10px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:3px}
+  .nav-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 10px 4px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;font-weight:600;font-size:13.5px;color:var(--muted);transition:background .15s,color .15s}
+  .nav a:hover{background:var(--surface-2);color:var(--ink)}
+  .nav a.active{background:var(--primary-soft);color:var(--primary)}
+  .nav .badge{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);font-weight:700}
+  .nav a.active .badge{background:var(--primary);color:var(--primary-ink)}
+
+  .main{flex:1;margin-left:var(--side);display:flex;flex-direction:column;min-width:0}
+  .topbar{height:62px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:30;gap:12px}
+  .topbar-l{display:flex;align-items:center;gap:10px;min-width:0}
+  .burger{display:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);place-items:center}
+  .crumb{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:var(--surface-2);font-size:12.5px;font-weight:600;border:1px solid var(--line)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  .icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+  .icon-btn:hover{background:var(--surface-2)}
+
+  .content{padding:20px;max-width:1420px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+  .scrim{display:none;position:fixed;inset:0;background:rgba(2,6,23,.5);z-index:35}
+
+  /* Cards & Grid */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .card-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .card-hd h2,.card-hd h3{margin:0;font-size:16px;font-weight:700}
+  .sub{font-size:13px;color:var(--muted);margin:2px 0 0}
+  .grid{display:grid;gap:12px}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card.stat{padding:14px 16px}
+  .stat .n{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .stat .l{font-size:12px;color:var(--muted);font-weight:600;margin-top:4px}
+  .stat svg{width:20px;height:20px;margin-bottom:8px;color:var(--primary)}
+
+  /* Buttons & Form */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:13.5px;transition:all .15s}
+  .btn:hover{background:var(--surface-2)}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+  .btn-primary:hover{filter:brightness(1.06);background:var(--primary)}
+  .btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn-danger{background:var(--danger-soft);border-color:transparent;color:var(--danger)}
+  .btn-sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12.5px;font-weight:600;color:var(--muted)}
+  .inp,select.inp,textarea.inp{width:100%;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;outline:none}
+  .inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+
+  /* Tables & Freeze Panes */
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-height:72vh}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+  th,td{padding:9px 11px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;vertical-align:middle}
+  th:last-child,td:last-child{border-right:none}
+  th{background:var(--surface-2);font-weight:700;font-size:12px;color:var(--muted);white-space:nowrap;position:sticky;top:0;z-index:10}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:rgba(37,99,235,.04)}
+  .num{text-align:center;font-variant-numeric:tabular-nums}
+  .cell-inp{width:84px;padding:5px 7px;border-radius:8px;border:1px solid var(--line);background:var(--surface);text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  .cell-inp:focus{border-color:var(--primary);outline:none;background:var(--primary-soft)}
+
+  /* Freeze Panes Kolom Kiri */
+  .freeze-table .fz-c1{position:sticky;left:0;z-index:14;min-width:52px;width:52px;max-width:52px;text-align:center}
+  .freeze-table .fz-c2{position:sticky;left:52px;z-index:14;min-width:230px;white-space:nowrap;box-shadow:4px 0 8px -4px rgba(15,23,42,.22)}
+  .freeze-table thead .fz-c1,.freeze-table thead .fz-c2{z-index:30;background:var(--surface-2)}
+  .freeze-table tbody td.fz-c1,.freeze-table tbody td.fz-c2{background:var(--surface)}
+  .freeze-table tbody tr:hover td.fz-c1,.freeze-table tbody tr:hover td.fz-c2{background:var(--surface-2)}
+
+  /* Multi-row Table Header Norma */
+  .norma-table thead tr:first-child th{top:0;z-index:20}
+  .norma-table thead tr:nth-child(2) th{top:35px;z-index:20}
+  .th-navy{background:#1e3a8a!important;color:#ffffff!important;border-color:#2c4ca5!important}
+  .th-teal{background:#0f766e!important;color:#ffffff!important;border-color:#158f85!important}
+  .th-teal-sub{background:#e6f7f5!important;color:#0f524c!important;border-color:#bce3df!important}
+  .th-purple{background:#5b21b6!important;color:#ffffff!important;border-color:#6d28d9!important}
+  .th-purple-sub{background:#f3e8ff!important;color:#4c1d95!important;border-color:#ddd6fe!important}
+  [data-theme="dark"] .th-teal-sub{background:#123c39!important;color:#99f6e4!important;border-color:#1e5854!important}
+  [data-theme="dark"] .th-purple-sub{background:#2d1657!important;color:#e9d5ff!important;border-color:#442380!important}
+
+  /* Badges */
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+  .p-5{background:var(--ok-soft);color:var(--ok)}
+  .p-4{background:var(--primary-soft);color:var(--primary)}
+  .p-3{background:var(--accent-soft);color:var(--accent)}
+  .p-2{background:var(--warn-soft);color:var(--warn)}
+  .p-1,.p-0{background:var(--danger-soft);color:var(--danger)}
+  .p-jk-l{background:#dbeafe;color:#1e40af}
+  .p-jk-p{background:#fce7f3;color:#9d174d}
+  .p-kls-x{background:#ccfbf1;color:#115e59}
+  .p-kls-xi{background:#ede9fe;color:#5b21b6}
+  .p-kls-xii{background:#fef3c7;color:#92400e}
+  .p-kls-empty{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1}
+
+  /* Bars */
+  .bar-row{display:flex;flex-direction:column;gap:9px}
+  .bar{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:10px;font-size:12.5px}
+  .bar-track{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:99px}
+
+  /* Login */
+  @keyframes bgPulse{0%,100%{transform:scale(1) translate(0,0)}50%{transform:scale(1.08) translate(-18px,14px)}}
+  @keyframes meshShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+  .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;position:relative;overflow:hidden;background:radial-gradient(circle at 12% 16%,rgba(220,38,38,.48),transparent 42%),radial-gradient(circle at 88% 84%,rgba(37,99,235,.55),transparent 48%),radial-gradient(circle at 50% 50%,rgba(14,165,233,.22),transparent 60%),linear-gradient(135deg,#030712 0%,#091632 48%,#112654 100%);background-size:140% 140%;animation:meshShift 16s ease-in-out infinite}
+  .login-wrap::before{content:"";position:absolute;inset:-40px;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px),repeating-linear-gradient(-28deg,rgba(56,189,248,.05) 0px,rgba(56,189,248,.05) 1.5px,transparent 1.5px,transparent 38px);background-size:44px 44px,44px 44px,auto;mask-image:radial-gradient(circle at center,#000 45%,transparent 92%);-webkit-mask-image:radial-gradient(circle at center,#000 45%,transparent 92%);pointer-events:none}
+  .login-wrap::after{content:"";position:absolute;width:580px;height:580px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.26),rgba(239,68,68,.16) 48%,transparent 72%);top:-160px;right:-120px;animation:bgPulse 12s ease-in-out infinite;pointer-events:none}
+  .login-glow-bot{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(220,38,38,.25),rgba(37,99,235,.15) 50%,transparent 72%);bottom:-180px;left:-140px;animation:bgPulse 14s ease-in-out infinite reverse;pointer-events:none}
+  .login-card{position:relative;z-index:2;width:100%;max-width:440px;margin:0 auto;background:rgba(255,255,255,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.72);border-radius:28px;padding:34px 30px;box-shadow:0 32px 80px -16px rgba(2,6,23,.78),0 0 0 1px rgba(255,255,255,.2)}
+  [data-theme="dark"] .login-card{background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.15)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .login-card{background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.15)}}
+  .logo-hero{width:104px;height:104px;margin:0 auto 14px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:transparent;box-shadow:0 12px 30px rgba(2,6,23,.32)}
+  .logo-hero canvas,.logo-hero img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+  .crest.crest-logo{background:transparent;padding:0;overflow:hidden;border-radius:50%;box-shadow:0 3px 10px rgba(15,23,42,.18)}
+  .crest.crest-logo canvas,.crest.crest-logo img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+  .kop-logo.kop-logo-round{background:transparent;padding:0;overflow:hidden;border-radius:50%;width:60px;height:60px}
+  .kop-logo.kop-logo-round canvas,.kop-logo.kop-logo-round img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+  .role-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;background:var(--surface-2);border-radius:12px;margin-bottom:14px}
+  .role-tab{padding:8px 10px;border-radius:9px;border:none;background:transparent;font-weight:700;font-size:13px;color:var(--muted)}
+  .role-tab.active{background:var(--surface);color:var(--primary);box-shadow:0 2px 6px rgba(15,23,42,.08)}
+
+  /* Modal & Toast */
+  .modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.55);display:grid;place-items:center;padding:16px;z-index:60}
+  .modal{background:var(--surface);border:1px solid var(--line);border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;padding:22px;box-shadow:var(--shadow)}
+  .toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:var(--surface);padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:80;box-shadow:var(--shadow)}
+
+  /* Raport A4 Bolak-Balik */
+  .raport-sheets{display:flex;flex-direction:column;gap:22px;align-items:center}
+  .a4-page{background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;width:210mm;max-width:100%;min-height:296mm;padding:12mm 14mm;margin:0 auto;font-size:11.5px;line-height:1.38;box-shadow:0 10px 28px -8px rgba(15,23,42,.15);position:relative;box-sizing:border-box}
+  .page-badge{position:absolute;top:8px;right:12px;font-size:10px;font-weight:700;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;padding:2px 8px;border-radius:99px}
+  .kop-box{display:flex;align-items:center;gap:14px;padding-bottom:8px;border-bottom:3px double #1e3a8a;margin-bottom:10px}
+  .kop-logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#1e3a8a,#0f766e);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
+  .kop-txt{flex:1;text-align:center}
+  .kop-txt .inst{font-size:10.5px;font-weight:700;letter-spacing:.05em;color:#334155;text-transform:uppercase}
+  .kop-txt .school{font-size:15px;font-weight:800;color:#1e3a8a;letter-spacing:.01em;margin:1px 0}
+  .kop-txt .subkop{font-size:10.5px;color:#475569}
+  .raport-title{text-align:center;margin:8px 0 10px}
+  .raport-title h3{margin:0;font-size:13px;font-weight:800;letter-spacing:.04em;color:#0f172a;text-transform:uppercase;display:inline-block;border-bottom:1.5px solid #0f172a;padding-bottom:2px}
+  .id-box{border:1px solid #94a3b8;border-radius:6px;padding:7px 11px;background:#f8fafc;margin-bottom:10px;display:grid;grid-template-columns:1.25fr 1fr;gap:4px 16px;font-size:11px}
+  .id-row{display:grid;grid-template-columns:114px 10px 1fr;align-items:baseline}
+  .id-val-nowrap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#0f172a}
+  .sec-hd{font-size:11.5px;font-weight:800;color:#1e3a8a;margin:9px 0 5px;text-transform:uppercase;letter-spacing:.02em}
+  .a4-page table{width:100%;border-collapse:collapse;font-size:10.8px;margin-bottom:8px}
+  .a4-page th,.a4-page td{border:1px solid #64748b;padding:4px 6px;color:#0f172a;background:#fff;position:static}
+  .a4-page th{background:#1e3a8a;color:#ffffff;font-weight:700;text-align:center;font-size:10.3px}
+  .a4-page tbody tr:nth-child(even) td{background:#f8fafc}
+  .a4-page tr.row-avg td{background:#e0e7ff!important;font-weight:800;color:#1e3a8a}
+  .beh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .ket-box{border:1px solid #94a3b8;border-radius:6px;padding:7px 10px;background:#f8fafc;font-size:10.5px;margin-bottom:12px}
+  .ttd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;font-size:11px;margin-top:8px}
+  .ttd-box{text-align:center}
+  .ttd-space{height:46px}
+
+  @page{size:A4 portrait;margin:10mm}
+  @media print{
+    body{background:#fff!important}
+    .side,.topbar,.no-print,.toast{display:none!important}
+    .main{margin-left:0!important}
+    .content{padding:0!important;max-width:none!important}
+    .raport-sheets{gap:0;display:block}
+    .a4-page{border:none;border-radius:0;box-shadow:none;width:100%;min-height:auto;padding:0;margin:0}
+    .a4-page.page-back{page-break-before:always;break-before:page;padding-top:2mm}
+    .page-badge{display:none!important}
+  }
+  @media (max-width:960px){
+    .side{transform:translateX(-100%)}
+    .side.open{transform:translateX(0)}
+    .scrim.open{display:block}
+    .main{margin-left:0}
+    .burger{display:grid}
+    .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .g3,.g2,.beh-grid,.id-box{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .g4{grid-template-columns:1fr 1fr}
+    .content{padding:14px}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+/* ============================================================================
+   1. KONSTANTA, NORMA TES FISIK UMUM ATLETIK & DATA AWAL
+   ============================================================================ */
+const KEY = 'siraport_atletik_v1';
+
+const TAHUN_PELAJARAN_LIST = ['2026/2027', '2027/2028', '2028/2029', '2029/2030'];
+const PERIODE_LIST = ['Jan-Maret', 'April-Juni', 'Juli-Sept', 'Okt-Des'];
+
+const KECABANGAN_ATLETIK_ITEMS = [
+  'Target Waktu 100 M',
+  '30 M Dari Star Blok',
+  '30 M Flaying',
+  '200 M',
+  '400 M',
+  '800 M',
+  '10 Langkah Bounding Run',
+  '1/2 Squat (Barbel Weight = Body Weight X Factor)',
+  'Runing Velocity At mmol/l Measured In Graded Lactate Field Test'
+];
+
+const PERILAKU_LIST = [
+  'Berdoa Sebelum dan Sesudah Berlatih',
+  'Menjalankan Ibadah sesuai dengan Agama dan Kepercayaannya',
+  'Memberi Salam',
+  'Menunjukkan Sikap Sportif dalam Latihan dan Bertanding',
+  'Menghormati Pelatih dan Teman Berlatih',
+  'Mentaati Jadwal Latihan Secara Tepat Waktu',
+  'Mentaati Aturan dan Tata Tertib Latihan',
+  'Menggunakan Pakaian dan Perlengkapan Latihan sesuai Ketentuan',
+  'Melaksanakan Tugas Latihan dengan Penuh Tanggung Jawab',
+  'Menunjukkan Semangat dan Daya Juang Tinggi',
+  'Mampu Bekerja Sama dalam Tim dan Kelompok Latihan',
+  'Menjaga Kebersihan dan Kerapian Area serta Alat Latihan',
+  'Jujur dalam Melaporkan Hasil dan Kondisi Fisik',
+  'Berani Mengakui Kesalahan dan Memperbaikinya',
+  'Sopan Santun dalam Berbicara dan Bertindak',
+  'Peduli dan Membantu Teman yang Mengalami Kesulitan',
+  'Mampu Mengendalikan Emosi saat Latihan maupun Pertandingan',
+  'Disiplin Menjaga Pola Makan dan Istirahat Atlet',
+  'Menjaga Nama Baik Sekolah dan Cabang Olahraga Atletik',
+  'Menunjukkan Kepemimpinan dan Keteladanan Positif'
+];
+
+// Tabel Norma Tes Fisik Umum Cabang Olahraga Atletik sesuai spesifikasi dokumen
+const NORMA_ATLETIK = [
+  {
+    id: 'sit_reach',
+    kode: 'A',
+    nama: 'Sit & Reach',
+    satuan: 'cm',
+    placeholder: '24,5',
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '> 27,55', fn: v => v > 27.55 },
+      { s: 4, kat: 'Good', r: '21,59 – 27,55', fn: v => v >= 21.59 && v <= 27.55 },
+      { s: 3, kat: 'Average', r: '15,64 – 21,58', fn: v => v >= 15.64 && v <= 21.58 },
+      { s: 2, kat: 'Poor', r: '9,69 – 15,63', fn: v => v >= 9.69 && v <= 15.63 },
+      { s: 1, kat: 'Very Poor', r: '< 9,69', fn: v => v < 9.69 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '> 28,91', fn: v => v > 28.91 },
+      { s: 4, kat: 'Good', r: '22,69 – 28,91', fn: v => v >= 22.69 && v <= 28.91 },
+      { s: 3, kat: 'Average', r: '16,47 – 22,68', fn: v => v >= 16.47 && v <= 22.68 },
+      { s: 2, kat: 'Poor', r: '10,25 – 16,46', fn: v => v >= 10.25 && v <= 16.46 },
+      { s: 1, kat: 'Very Poor', r: '< 10,25', fn: v => v < 10.25 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '> 30,61', fn: v => v > 30.61 },
+      { s: 4, kat: 'Good', r: '23,99 – 30,61', fn: v => v >= 23.99 && v <= 30.61 },
+      { s: 3, kat: 'Average', r: '17,38 – 23,98', fn: v => v >= 17.38 && v <= 23.98 },
+      { s: 2, kat: 'Poor', r: '10,77 – 17,37', fn: v => v >= 10.77 && v <= 17.37 },
+      { s: 1, kat: 'Very Poor', r: '< 10,77', fn: v => v < 10.77 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '> 32,12', fn: v => v > 32.12 },
+      { s: 4, kat: 'Good', r: '25,21 – 32,12', fn: v => v >= 25.21 && v <= 32.12 },
+      { s: 3, kat: 'Average', r: '18,30 – 25,20', fn: v => v >= 18.30 && v <= 25.20 },
+      { s: 2, kat: 'Poor', r: '11,39 – 18,29', fn: v => v >= 11.39 && v <= 18.29 },
+      { s: 1, kat: 'Very Poor', r: '< 11,39', fn: v => v < 11.39 }
+    ]
+  },
+  {
+    id: 'sbj',
+    kode: 'B',
+    nama: 'Standing Broad Jump',
+    satuan: 'meter',
+    placeholder: '2,28',
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '> 2,37', fn: v => v > 2.37 },
+      { s: 4, kat: 'Good', r: '2,20 – 2,37', fn: v => v >= 2.20 && v <= 2.37 },
+      { s: 3, kat: 'Average', r: '2,03 – 2,19', fn: v => v >= 2.03 && v <= 2.19 },
+      { s: 2, kat: 'Poor', r: '1,85 – 2,02', fn: v => v >= 1.85 && v <= 2.02 },
+      { s: 1, kat: 'Very Poor', r: '< 1,85', fn: v => v < 1.85 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '> 2,15', fn: v => v > 2.15 },
+      { s: 4, kat: 'Good', r: '1,89 – 2,15', fn: v => v >= 1.89 && v <= 2.15 },
+      { s: 3, kat: 'Average', r: '1,62 – 1,88', fn: v => v >= 1.62 && v <= 1.88 },
+      { s: 2, kat: 'Poor', r: '1,35 – 1,61', fn: v => v >= 1.35 && v <= 1.61 },
+      { s: 1, kat: 'Very Poor', r: '< 1,35', fn: v => v < 1.35 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '> 2,63', fn: v => v > 2.63 },
+      { s: 4, kat: 'Good', r: '2,44 – 2,63', fn: v => v >= 2.44 && v <= 2.63 },
+      { s: 3, kat: 'Average', r: '2,25 – 2,43', fn: v => v >= 2.25 && v <= 2.43 },
+      { s: 2, kat: 'Poor', r: '2,06 – 2,24', fn: v => v >= 2.06 && v <= 2.24 },
+      { s: 1, kat: 'Very Poor', r: '< 2,06', fn: v => v < 2.06 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '> 2,39', fn: v => v > 2.39 },
+      { s: 4, kat: 'Good', r: '2,10 – 2,39', fn: v => v >= 2.10 && v <= 2.39 },
+      { s: 3, kat: 'Average', r: '1,80 – 2,09', fn: v => v >= 1.80 && v <= 2.09 },
+      { s: 2, kat: 'Poor', r: '1,50 – 1,79', fn: v => v >= 1.50 && v <= 1.79 },
+      { s: 1, kat: 'Very Poor', r: '< 1,50', fn: v => v < 1.50 }
+    ]
+  },
+  {
+    id: 'push_up',
+    kode: 'C',
+    nama: 'Push Up (1 Menit)',
+    satuan: 'repetisi',
+    placeholder: '60',
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '> 67', fn: v => v > 67 },
+      { s: 4, kat: 'Good', r: '58 – 67', fn: v => v >= 58 && v <= 67 },
+      { s: 3, kat: 'Average', r: '47 – 57', fn: v => v >= 47 && v <= 57 },
+      { s: 2, kat: 'Poor', r: '36 – 46', fn: v => v >= 36 && v <= 46 },
+      { s: 1, kat: 'Very Poor', r: '< 36', fn: v => v < 36 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '> 44', fn: v => v > 44 },
+      { s: 4, kat: 'Good', r: '35 – 44', fn: v => v >= 35 && v <= 44 },
+      { s: 3, kat: 'Average', r: '26 – 34', fn: v => v >= 26 && v <= 34 },
+      { s: 2, kat: 'Poor', r: '17 – 25', fn: v => v >= 17 && v <= 25 },
+      { s: 1, kat: 'Very Poor', r: '< 17', fn: v => v < 17 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '> 75', fn: v => v > 75 },
+      { s: 4, kat: 'Good', r: '64 – 75', fn: v => v >= 64 && v <= 75 },
+      { s: 3, kat: 'Average', r: '52 – 63', fn: v => v >= 52 && v <= 63 },
+      { s: 2, kat: 'Poor', r: '40 – 51', fn: v => v >= 40 && v <= 51 },
+      { s: 1, kat: 'Very Poor', r: '< 40', fn: v => v < 40 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '> 49', fn: v => v > 49 },
+      { s: 4, kat: 'Good', r: '39 – 49', fn: v => v >= 39 && v <= 49 },
+      { s: 3, kat: 'Average', r: '29 – 38', fn: v => v >= 29 && v <= 38 },
+      { s: 2, kat: 'Poor', r: '19 – 28', fn: v => v >= 19 && v <= 28 },
+      { s: 1, kat: 'Very Poor', r: '< 19', fn: v => v < 19 }
+    ]
+  },
+  {
+    id: 'sit_up',
+    kode: 'D',
+    nama: 'Sit Up (2 Menit)',
+    satuan: 'repetisi',
+    placeholder: '75',
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '> 84', fn: v => v > 84 },
+      { s: 4, kat: 'Good', r: '69 – 84', fn: v => v >= 69 && v <= 84 },
+      { s: 3, kat: 'Average', r: '55 – 68', fn: v => v >= 55 && v <= 68 },
+      { s: 2, kat: 'Poor', r: '41 – 54', fn: v => v >= 41 && v <= 54 },
+      { s: 1, kat: 'Very Poor', r: '< 41', fn: v => v < 41 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '> 78', fn: v => v > 78 },
+      { s: 4, kat: 'Good', r: '61 – 78', fn: v => v >= 61 && v <= 78 },
+      { s: 3, kat: 'Average', r: '46 – 60', fn: v => v >= 46 && v <= 60 },
+      { s: 2, kat: 'Poor', r: '30 – 45', fn: v => v >= 30 && v <= 45 },
+      { s: 1, kat: 'Very Poor', r: '< 30', fn: v => v < 30 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '> 93', fn: v => v > 93 },
+      { s: 4, kat: 'Good', r: '77 – 93', fn: v => v >= 77 && v <= 93 },
+      { s: 3, kat: 'Average', r: '61 – 76', fn: v => v >= 61 && v <= 76 },
+      { s: 2, kat: 'Poor', r: '46 – 60', fn: v => v >= 46 && v <= 60 },
+      { s: 1, kat: 'Very Poor', r: '< 46', fn: v => v < 46 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '> 87', fn: v => v > 87 },
+      { s: 4, kat: 'Good', r: '68 – 87', fn: v => v >= 68 && v <= 87 },
+      { s: 3, kat: 'Average', r: '51 – 67', fn: v => v >= 51 && v <= 67 },
+      { s: 2, kat: 'Poor', r: '33 – 50', fn: v => v >= 33 && v <= 50 },
+      { s: 1, kat: 'Very Poor', r: '< 33', fn: v => v < 33 }
+    ]
+  },
+  {
+    id: 'sprint_30m',
+    kode: 'E',
+    nama: 'Sprint 30 M',
+    satuan: 'detik',
+    placeholder: '4,35',
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '≤ 1,00', fn: v => v <= 1.00 },
+      { s: 4, kat: 'Good', r: '1,01 – 4,78', fn: v => v >= 1.01 && v <= 4.78 },
+      { s: 3, kat: 'Average', r: '4,79 – 5,19', fn: v => v >= 4.79 && v <= 5.19 },
+      { s: 2, kat: 'Poor', r: '5,20 – 5,62', fn: v => v >= 5.20 && v <= 5.62 },
+      { s: 1, kat: 'Very Poor', r: '> 5,62', fn: v => v > 5.62 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '≤ 4,95', fn: v => v <= 4.95 },
+      { s: 4, kat: 'Good', r: '4,96 – 5,46', fn: v => v >= 4.96 && v <= 5.46 },
+      { s: 3, kat: 'Average', r: '5,47 – 5,94', fn: v => v >= 5.47 && v <= 5.94 },
+      { s: 2, kat: 'Poor', r: '5,95 – 6,45', fn: v => v >= 5.95 && v <= 6.45 },
+      { s: 1, kat: 'Very Poor', r: '> 6,45', fn: v => v > 6.45 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '≤ 0,91', fn: v => v <= 0.91 },
+      { s: 4, kat: 'Good', r: '0,92 – 4,34', fn: v => v >= 0.92 && v <= 4.34 },
+      { s: 3, kat: 'Average', r: '4,35 – 4,72', fn: v => v >= 4.35 && v <= 4.72 },
+      { s: 2, kat: 'Poor', r: '4,73 – 5,11', fn: v => v >= 4.73 && v <= 5.11 },
+      { s: 1, kat: 'Very Poor', r: '> 5,11', fn: v => v > 5.11 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '≤ 4,50', fn: v => v <= 4.50 },
+      { s: 4, kat: 'Good', r: '4,51 – 4,96', fn: v => v >= 4.51 && v <= 4.96 },
+      { s: 3, kat: 'Average', r: '4,97 – 5,40', fn: v => v >= 4.97 && v <= 5.40 },
+      { s: 2, kat: 'Poor', r: '5,41 – 5,86', fn: v => v >= 5.41 && v <= 5.86 },
+      { s: 1, kat: 'Very Poor', r: '> 5,86', fn: v => v > 5.86 }
+    ]
+  },
+  {
+    id: 'lari_300m',
+    kode: 'F',
+    nama: '300 Meter',
+    satuan: 'detik',
+    placeholder: '49,20',
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '< 48,13', fn: v => v < 48.13 },
+      { s: 4, kat: 'Good', r: '48,13 – 53,66', fn: v => v >= 48.13 && v <= 53.66 },
+      { s: 3, kat: 'Average', r: '53,67 – 58,99', fn: v => v >= 53.67 && v <= 58.99 },
+      { s: 2, kat: 'Poor', r: '59,00 – 64,76', fn: v => v >= 59.00 && v <= 64.76 },
+      { s: 1, kat: 'Very Poor', r: '> 64,76', fn: v => v > 64.76 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '< 57,62', fn: v => v < 57.62 },
+      { s: 4, kat: 'Good', r: '57,62 – 62,82', fn: v => v >= 57.62 && v <= 62.82 },
+      { s: 3, kat: 'Average', r: '62,83 – 68,04', fn: v => v >= 62.83 && v <= 68.04 },
+      { s: 2, kat: 'Poor', r: '68,05 – 73,25', fn: v => v >= 68.05 && v <= 73.25 },
+      { s: 1, kat: 'Very Poor', r: '> 73,25', fn: v => v > 73.25 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '< 43,75', fn: v => v < 43.75 },
+      { s: 4, kat: 'Good', r: '43,75 – 48,78', fn: v => v >= 43.75 && v <= 48.78 },
+      { s: 3, kat: 'Average', r: '48,79 – 53,63', fn: v => v >= 48.79 && v <= 53.63 },
+      { s: 2, kat: 'Poor', r: '53,64 – 58,87', fn: v => v >= 53.64 && v <= 58.87 },
+      { s: 1, kat: 'Very Poor', r: '> 58,87', fn: v => v > 58.87 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '< 52,38', fn: v => v < 52.38 },
+      { s: 4, kat: 'Good', r: '52,38 – 57,11', fn: v => v >= 52.38 && v <= 57.11 },
+      { s: 3, kat: 'Average', r: '57,12 – 61,85', fn: v => v >= 57.12 && v <= 61.85 },
+      { s: 2, kat: 'Poor', r: '61,86 – 66,59', fn: v => v >= 61.86 && v <= 66.59 },
+      { s: 1, kat: 'Very Poor', r: '> 66,59', fn: v => v > 66.59 }
+    ]
+  },
+  {
+    id: 'lari_400m',
+    kode: 'G',
+    nama: '400 Meter',
+    satuan: 'detik',
+    placeholder: '61,80',
+    sumber: 'Putra: Rizky Adrian Sardi (Norma Test dan Pengukuran); Putri: Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '< 61,60', fn: v => v < 61.60 },
+      { s: 4, kat: 'Good', r: '61,60 – 62,70', fn: v => v >= 61.60 && v <= 62.70 },
+      { s: 3, kat: 'Average', r: '62,71 – 63,86', fn: v => v >= 62.71 && v <= 63.86 },
+      { s: 2, kat: 'Poor', r: '63,87 – 66,10', fn: v => v >= 63.87 && v <= 66.10 },
+      { s: 1, kat: 'Very Poor', r: '> 66,10', fn: v => v > 66.10 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '< 65,14', fn: v => v < 65.14 },
+      { s: 4, kat: 'Good', r: '65,14 – 72,73', fn: v => v >= 65.14 && v <= 72.73 },
+      { s: 3, kat: 'Average', r: '72,74 – 80,32', fn: v => v >= 72.74 && v <= 80.32 },
+      { s: 2, kat: 'Poor', r: '80,33 – 87,91', fn: v => v >= 80.33 && v <= 87.91 },
+      { s: 1, kat: 'Very Poor', r: '> 87,91', fn: v => v > 87.91 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '< 56,00', fn: v => v < 56.00 },
+      { s: 4, kat: 'Good', r: '56,00 – 57,00', fn: v => v >= 56.00 && v <= 57.00 },
+      { s: 3, kat: 'Average', r: '57,01 – 58,05', fn: v => v >= 57.01 && v <= 58.05 },
+      { s: 2, kat: 'Poor', r: '58,06 – 60,09', fn: v => v >= 58.06 && v <= 60.09 },
+      { s: 1, kat: 'Very Poor', r: '> 60,09', fn: v => v > 60.09 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '< 59,22', fn: v => v < 59.22 },
+      { s: 4, kat: 'Good', r: '59,22 – 66,12', fn: v => v >= 59.22 && v <= 66.12 },
+      { s: 3, kat: 'Average', r: '66,13 – 73,02', fn: v => v >= 66.13 && v <= 73.02 },
+      { s: 2, kat: 'Poor', r: '73,03 – 79,92', fn: v => v >= 73.03 && v <= 79.92 },
+      { s: 1, kat: 'Very Poor', r: '> 79,92', fn: v => v > 79.92 }
+    ]
+  },
+  {
+    id: 'lari_1000m',
+    kode: 'H',
+    nama: '1000 Meter',
+    satuan: 'menit:detik',
+    placeholder: '4:30',
+    isTime: true,
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '< 4:24', fn: s => s < 264 },
+      { s: 4, kat: 'Good', r: '4:24 – 4:56', fn: s => s >= 264 && s <= 296 },
+      { s: 3, kat: 'Average', r: '4:57 – 5:29', fn: s => s >= 297 && s <= 329 },
+      { s: 2, kat: 'Poor', r: '5:30 – 6:02', fn: s => s >= 330 && s <= 362 },
+      { s: 1, kat: 'Very Poor', r: '> 6:02', fn: s => s > 362 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '≤ 4:24', fn: s => s <= 264 },
+      { s: 4, kat: 'Good', r: '4:25 – 4:57', fn: s => s >= 265 && s <= 297 },
+      { s: 3, kat: 'Average', r: '4:58 – 5:30', fn: s => s >= 298 && s <= 330 },
+      { s: 2, kat: 'Poor', r: '5:31 – 6:03', fn: s => s >= 331 && s <= 363 },
+      { s: 1, kat: 'Very Poor', r: '> 6:03', fn: s => s > 363 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '< 4:00', fn: s => s < 240 },
+      { s: 4, kat: 'Good', r: '4:00 – 4:29', fn: s => s >= 240 && s <= 269 },
+      { s: 3, kat: 'Average', r: '4:30 – 4:59', fn: s => s >= 270 && s <= 299 },
+      { s: 2, kat: 'Poor', r: '5:00 – 5:29', fn: s => s >= 300 && s <= 329 },
+      { s: 1, kat: 'Very Poor', r: '> 5:29', fn: s => s > 329 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '≤ 4:00', fn: s => s <= 240 },
+      { s: 4, kat: 'Good', r: '4:01 – 4:30', fn: s => s >= 241 && s <= 270 },
+      { s: 3, kat: 'Average', r: '4:31 – 5:00', fn: s => s >= 271 && s <= 300 },
+      { s: 2, kat: 'Poor', r: '5:01 – 5:30', fn: s => s >= 301 && s <= 330 },
+      { s: 1, kat: 'Very Poor', r: '> 5:30', fn: s => s > 330 }
+    ]
+  },
+  {
+    id: 'balke_test',
+    kode: 'I',
+    nama: 'Balke Test',
+    satuan: 'VO2max / meter',
+    placeholder: '2850',
+    isBalke: true,
+    sumber: 'Norma Tes dan Pengukuran Lukas M. Boleng, 2022.',
+    pa_x: [
+      { s: 5, kat: 'Excellent', r: '≥ 45,9 (≥ 3.090 m)', fn: (v, m) => m > 0 ? m >= 3090 : v >= 45.9 },
+      { s: 4, kat: 'Good', r: '40,7 – 45,8 (2.636 – 3.089 m)', fn: (v, m) => m > 0 ? (m >= 2636 && m <= 3089) : (v >= 40.7 && v <= 45.8) },
+      { s: 3, kat: 'Average', r: '34,6 – 40,6 (2.105 – 2.635 m)', fn: (v, m) => m > 0 ? (m >= 2105 && m <= 2635) : (v >= 34.6 && v <= 40.6) },
+      { s: 2, kat: 'Poor', r: '31,5 – 34,5 (1.834 – 2.104 m)', fn: (v, m) => m > 0 ? (m >= 1834 && m <= 2104) : (v >= 31.5 && v <= 34.5) },
+      { s: 1, kat: 'Very Poor', r: '< 31,5 (< 1.834 m)', fn: (v, m) => m > 0 ? m < 1834 : v < 31.5 }
+    ],
+    pi_x: [
+      { s: 5, kat: 'Excellent', r: '≥ 35,1 (≥ 2.148 m)', fn: (v, m) => m > 0 ? m >= 2148 : v >= 35.1 },
+      { s: 4, kat: 'Good', r: '31,5 – 35,0 (1.834 – 2.147 m)', fn: (v, m) => m > 0 ? (m >= 1834 && m <= 2147) : (v >= 31.5 && v <= 35.0) },
+      { s: 3, kat: 'Average', r: '27,9 – 31,4 (1.520 – 1.833 m)', fn: (v, m) => m > 0 ? (m >= 1520 && m <= 1833) : (v >= 27.9 && v <= 31.4) },
+      { s: 2, kat: 'Poor', r: '22,5 – 27,8 (1.049 – 1.519 m)', fn: (v, m) => m > 0 ? (m >= 1049 && m <= 1519) : (v >= 22.5 && v <= 27.8) },
+      { s: 1, kat: 'Very Poor', r: '< 22,5 (< 1.049 m)', fn: (v, m) => m > 0 ? m < 1049 : v < 22.5 }
+    ],
+    pa_12: [
+      { s: 5, kat: 'Excellent', r: '≥ 51,0 (≥ 3.535 m)', fn: (v, m) => m > 0 ? m >= 3535 : v >= 51.0 },
+      { s: 4, kat: 'Good', r: '45,2 – 50,9 (3.029 – 3.534 m)', fn: (v, m) => m > 0 ? (m >= 3029 && m <= 3534) : (v >= 45.2 && v <= 50.9) },
+      { s: 3, kat: 'Average', r: '38,4 – 45,1 (2.436 – 3.028 m)', fn: (v, m) => m > 0 ? (m >= 2436 && m <= 3028) : (v >= 38.4 && v <= 45.1) },
+      { s: 2, kat: 'Poor', r: '35,0 – 38,3 (2.139 – 2.435 m)', fn: (v, m) => m > 0 ? (m >= 2139 && m <= 2435) : (v >= 35.0 && v <= 38.3) },
+      { s: 1, kat: 'Very Poor', r: '< 35,0 (< 2.139 m)', fn: (v, m) => m > 0 ? m < 2139 : v < 35.0 }
+    ],
+    pi_12: [
+      { s: 5, kat: 'Excellent', r: '≥ 39,0 (≥ 2.488 m)', fn: (v, m) => m > 0 ? m >= 2488 : v >= 39.0 },
+      { s: 4, kat: 'Good', r: '35,0 – 38,9 (2.139 – 2.487 m)', fn: (v, m) => m > 0 ? (m >= 2139 && m <= 2487) : (v >= 35.0 && v <= 38.9) },
+      { s: 3, kat: 'Average', r: '31,0 – 34,9 (1.791 – 2.138 m)', fn: (v, m) => m > 0 ? (m >= 1791 && m <= 2138) : (v >= 31.0 && v <= 34.9) },
+      { s: 2, kat: 'Poor', r: '25,0 – 30,9 (1.267 – 1.790 m)', fn: (v, m) => m > 0 ? (m >= 1267 && m <= 1790) : (v >= 25.0 && v <= 30.9) },
+      { s: 1, kat: 'Very Poor', r: '< 25,0 (< 1.267 m)', fn: (v, m) => m > 0 ? m < 1267 : v < 25.0 }
+    ]
+  }
+];
+
+function defaultIdentitas(){
+  return {
+    namaSekolah: 'SKO Flobamorata Kupang',
+    kepalaSekolah: 'Hironimus Pati, S.Pd., M.Pd',
+    nipKepsek: '19720415 199802 1 003',
+    wakasek: 'Drs. Yohanes Bosco',
+    nipWakasek: '19750812 200012 1 002',
+    konsultan: 'Dr. Fransiskus X. Laka, M.Or',
+    instruktur1: 'Maria Goreti Bano, S.Or',
+    instruktur2: 'Petrus Koten, S.Pd',
+    tahunPelajaran: '2026/2027',
+    periode: 'Jan-Maret',
+    tanggalRaport: 'Kupang, 28 Maret 2027'
+  };
+}
+
+function seed(){
+  const atlet = [
+    { id: 'atl-1', nama: 'Yohanes Gabriel Lado', jk: 'L', kelas: 'XI', status: 'Aktif' },
+    { id: 'atl-2', nama: 'Maria Stefania Neno', jk: 'P', kelas: 'X', status: 'Aktif' },
+    { id: 'atl-3', nama: 'Dominikus Savio Bria', jk: 'L', kelas: 'XII', status: 'Aktif' },
+    { id: 'atl-4', nama: 'Elisabeth Aurelia Tefa', jk: 'P', kelas: 'XI', status: 'Aktif' }
+  ];
+
+  const tes = {
+    'atl-1': { sit_reach:'25,4', sbj:'2,34', push_up:'64', sit_up:'78', sprint_30m:'4,25', lari_300m:'47,60', lari_400m:'60,80', lari_1000m:'4:18', balke_test:'3150' },
+    'atl-2': { sit_reach:'29,5', sbj:'2,08', push_up:'42', sit_up:'74', sprint_30m:'5,02', lari_300m:'58,40', lari_400m:'64,90', lari_1000m:'4:32', balke_test:'2180' },
+    'atl-3': { sit_reach:'31,2', sbj:'2,68', push_up:'77', sit_up:'95', sprint_30m:'4,10', lari_300m:'43,50', lari_400m:'55,80', lari_1000m:'3:56', balke_test:'3580' },
+    'atl-4': { sit_reach:'23,0', sbj:'1,85', push_up:'36', sit_up:'65', sprint_30m:'5,35', lari_300m:'61,20', lari_400m:'70,10', lari_1000m:'4:20', balke_test:'2050' }
+  };
+
+  const kec = {
+    'atl-1': KECABANGAN_ATLETIK_ITEMS.map((item, idx) => ({
+      item,
+      hasil: '',
+      skor: idx % 2 === 0 ? 5 : 4
+    })),
+    'atl-2': KECABANGAN_ATLETIK_ITEMS.map((item, idx) => ({
+      item,
+      hasil: '',
+      skor: idx % 3 === 0 ? 5 : 4
+    })),
+    'atl-3': KECABANGAN_ATLETIK_ITEMS.map((item, idx) => ({
+      item,
+      hasil: '',
+      skor: idx % 2 === 0 ? 5 : 4
+    })),
+    'atl-4': KECABANGAN_ATLETIK_ITEMS.map((item, idx) => ({
+      item,
+      hasil: '',
+      skor: idx % 4 === 0 ? 3 : 4
+    }))
+  };
+
+  const peri = {};
+  atlet.forEach((a, idx) => {
+    peri[a.id] = PERILAKU_LIST.map((_, i) => (i + idx) % 6 === 0 ? 'B' : 'SB');
+  });
+
+  return {
+    v: 1,
+    session: null,
+    identitas: defaultIdentitas(),
+    users: [
+      { user: 'admin', pass: 'admin123', role: 'admin', nama: 'Administrator Sistem Atletik' },
+      { user: 'instruktur', pass: 'atletik123', role: 'instruktur', nama: 'Maria Goreti Bano, S.Or' }
+    ],
+    atlet,
+    tes,
+    kec,
+    peri
+  };
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return seed();
+    const o = JSON.parse(raw);
+    if(!o || typeof o !== 'object' || !Array.isArray(o.atlet)) return seed();
+    o.identitas = { ...defaultIdentitas(), ...(o.identitas || {}) };
+    if(!Array.isArray(o.users) || !o.users.length) o.users = seed().users;
+    if(!o.tes) o.tes = {};
+    if(!o.kec) o.kec = {};
+    if(!o.peri) o.peri = {};
+    return o;
+  }catch(e){
+    return seed();
+  }
+}
+
+let S = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ============================================================================
+   2. HELPER FORMAT & PERHITUNGAN SKOR OTOMATIS BERDASARKAN NORMA
+   ============================================================================ */
+const $ = (q, el=document) => el.querySelector(q);
+const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function toast(msg){
+  const r = $('#toastRoot');
+  r.innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  clearTimeout(window._tToast);
+  window._tToast = setTimeout(() => { r.innerHTML = ''; }, 2800);
+}
+
+function openModal(html){
+  $('#modalRoot').innerHTML = `<div class="modal-bg" id="mBg"><div class="modal">${html}</div></div>`;
+  $('#mBg').onclick = e => { if(e.target.id === 'mBg') closeModal(); };
+}
+function closeModal(){ $('#modalRoot').innerHTML = ''; }
+
+const LOGO_KEY = 'siraport_custom_logo_v1';
+const LOGO_CANDIDATES = ['Logo.png', 'logo.png', './Logo.png', 'image_0b8226.png'];
+
+function logoSkoSvg(uidSuffix = 'main'){
+  return `<div class="sko-logo-box" data-uid="${uidSuffix}" style="width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;position:relative">
+    <canvas class="sko-logo-canvas" data-uid="${uidSuffix}" width="360" height="360" style="width:100%;height:100%;display:block;border-radius:50%" aria-label="Logo SMAK Keberbakatan Olahraga Flobamorata Kupang"></canvas>
+  </div>`;
+}
+
+function processAndCropLogo(img, saveToStorage = false){
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if(!w || !h) return;
+
+  const tmp = document.createElement('canvas');
+  tmp.width = w;
+  tmp.height = h;
+  const tctx = tmp.getContext('2d', { willReadFrequently: true });
+  tctx.drawImage(img, 0, 0);
+
+  let cx = w / 2, cy = h / 2, rad = Math.min(w, h) / 2;
+  try{
+    const idata = tctx.getImageData(0, 0, w, h);
+    const d = idata.data;
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    for(let y = 0; y < h; y++){
+      for(let x = 0; x < w; x++){
+        const i = (y * w + x) * 4;
+        const r = d[i], g = d[i+1], b = d[i+2], a = d[i+3];
+        if(a < 30) continue;
+        // Abaikan area latar putih / biru muda pudar di luar lingkaran logo
+        const isOuterBg = (r > 205 && g > 215 && b > 220 && Math.abs(r - b) < 35 && (r - g) < 16);
+        if(!isOuterBg){
+          if(x < minX) minX = x;
+          if(x > maxX) maxX = x;
+          if(y < minY) minY = y;
+          if(y > maxY) maxY = y;
+        }
+      }
+    }
+    if(maxX > minX + 20 && maxY > minY + 20){
+      cx = (minX + maxX) / 2;
+      cy = (minY + maxY) / 2;
+      rad = Math.max(maxX - minX, maxY - minY) / 2;
+    }
+    for(let y = 0; y < h; y++){
+      for(let x = 0; x < w; x++){
+        const dist = Math.hypot(x - cx, y - cy);
+        const i = (y * w + x) * 4;
+        if(dist > rad){
+          d[i + 3] = 0;
+        } else if(dist > rad - 1.5){
+          d[i + 3] = Math.round(d[i + 3] * Math.max(0, (rad - dist) / 1.5));
+        }
+      }
+    }
+    tctx.putImageData(idata, 0, 0);
+  }catch(e){}
+
+  const cropSize = rad * 2;
+  const sx = cx - rad;
+  const sy = cy - rad;
+
+  if(saveToStorage){
+    try{
+      const out = document.createElement('canvas');
+      out.width = 360;
+      out.height = 360;
+      const octx = out.getContext('2d');
+      octx.beginPath();
+      octx.arc(180, 180, 180, 0, Math.PI * 2);
+      octx.clip();
+      octx.drawImage(tmp, sx, sy, cropSize, cropSize, 0, 0, 360, 360);
+      localStorage.setItem(LOGO_KEY, out.toDataURL('image/png'));
+    }catch(e){}
+  }
+
+  $$('.sko-logo-canvas').forEach(c => {
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(c.width / 2, c.height / 2, c.width / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(tmp, sx, sy, cropSize, cropSize, 0, 0, c.width, c.height);
+    ctx.restore();
+  });
+}
+
+function drawDetailedCrestOnCanvases(){
+  const canvases = $$('.sko-logo-canvas');
+  canvases.forEach(c => {
+    const ctx = c.getContext('2d');
+    const s = c.width, cx = s / 2, cy = s / 2, r = s * 0.49;
+    ctx.clearRect(0, 0, s, s);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Bingkai luar merah-putih-hitam
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, 0, s, s);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.96, 0, Math.PI * 2);
+    ctx.lineWidth = s * 0.012;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2);
+    ctx.lineWidth = s * 0.008;
+    ctx.strokeStyle = '#111827';
+    ctx.stroke();
+
+    // Gradasi merah emblem
+    const redGrad = ctx.createRadialGradient(cx, cy * 0.7, r * 0.05, cx, cy, r * 0.93);
+    redGrad.addColorStop(0, '#ef4444');
+    redGrad.addColorStop(0.65, '#b91c1c');
+    redGrad.addColorStop(1, '#7f1d1d');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.93, 0, Math.PI * 2);
+    ctx.fillStyle = redGrad;
+    ctx.fill();
+
+    // Lingkaran dalam putih
+    const innerR = r * 0.67;
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = s * 0.01;
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.stroke();
+
+    // Elemen dalam lingkaran putih
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR * 0.98, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Background merah bawah & laut biru
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(cx - innerR, cy - innerR, innerR * 2, innerR * 2);
+
+    // Pita Bendera Merah Putih berkibar
+    ctx.beginPath();
+    ctx.moveTo(cx - innerR * 1.05, cy - innerR * 0.25);
+    ctx.quadraticCurveTo(cx - innerR * 0.4, cy - innerR * 0.55, cx, cy - innerR * 0.28);
+    ctx.quadraticCurveTo(cx + innerR * 0.4, cy - innerR * 0.55, cx + innerR * 1.05, cy - innerR * 0.25);
+    ctx.lineTo(cx + innerR * 1.05, cy + innerR * 0.02);
+    ctx.quadraticCurveTo(cx + innerR * 0.4, cy - innerR * 0.28, cx, cy - innerR * 0.01);
+    ctx.quadraticCurveTo(cx - innerR * 0.4, cy - innerR * 0.28, cx - innerR * 1.05, cy + innerR * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = '#dc2626';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - innerR * 1.05, cy + innerR * 0.02);
+    ctx.quadraticCurveTo(cx - innerR * 0.4, cy - innerR * 0.28, cx, cy - innerR * 0.01);
+    ctx.quadraticCurveTo(cx + innerR * 0.4, cy - innerR * 0.28, cx + innerR * 1.05, cy + innerR * 0.02);
+    ctx.lineTo(cx + innerR * 1.05, cy + innerR * 0.28);
+    ctx.quadraticCurveTo(cx + innerR * 0.4, cy - innerR * 0.02, cx, cy + innerR * 0.25);
+    ctx.quadraticCurveTo(cx - innerR * 0.4, cy - innerR * 0.02, cx - innerR * 1.05, cy + innerR * 0.28);
+    ctx.closePath();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+
+    // Ombak biru di bagian bawah
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR * 0.98, 0.16 * Math.PI, 0.84 * Math.PI);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fill();
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = s * 0.008;
+    ctx.beginPath();
+    ctx.moveTo(cx - innerR * 0.45, cy + innerR * 0.68);
+    ctx.quadraticCurveTo(cx - innerR * 0.2, cy + innerR * 0.60, cx, cy + innerR * 0.68);
+    ctx.quadraticCurveTo(cx + innerR * 0.2, cy + innerR * 0.76, cx + innerR * 0.45, cy + innerR * 0.68);
+    ctx.stroke();
+
+    // Dua Pensil Merah Bersilang di belakang buku
+    const drawPencil = (angle) => {
+      ctx.save();
+      ctx.translate(cx, cy + innerR * 0.28);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-s * 0.016, -innerR * 0.58, s * 0.032, innerR * 0.55);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.016, -innerR * 0.58);
+      ctx.lineTo(0, -innerR * 0.68);
+      ctx.lineTo(s * 0.016, -innerR * 0.58);
+      ctx.closePath();
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.restore();
+    };
+    drawPencil(-0.55);
+    drawPencil(0.55);
+
+    // Buku Terbuka (Biru-Putih dengan tepi kuning)
+    ctx.save();
+    ctx.translate(cx, cy + innerR * 0.34);
+    ctx.beginPath();
+    ctx.moveTo(0, -innerR * 0.16);
+    ctx.quadraticCurveTo(-innerR * 0.38, -innerR * 0.30, -innerR * 0.72, -innerR * 0.12);
+    ctx.lineTo(-innerR * 0.80, innerR * 0.18);
+    ctx.quadraticCurveTo(-innerR * 0.38, innerR * 0.04, 0, innerR * 0.16);
+    ctx.quadraticCurveTo(innerR * 0.38, innerR * 0.04, innerR * 0.80, innerR * 0.18);
+    ctx.lineTo(innerR * 0.72, -innerR * 0.12);
+    ctx.quadraticCurveTo(innerR * 0.38, -innerR * 0.30, 0, -innerR * 0.16);
+    ctx.closePath();
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    ctx.lineWidth = s * 0.012;
+    ctx.strokeStyle = '#facc15';
+    ctx.stroke();
+
+    // Halaman dalam buku putih
+    ctx.beginPath();
+    ctx.moveTo(0, -innerR * 0.13);
+    ctx.quadraticCurveTo(-innerR * 0.36, -innerR * 0.25, -innerR * 0.66, -innerR * 0.09);
+    ctx.lineTo(-innerR * 0.72, innerR * 0.13);
+    ctx.quadraticCurveTo(-innerR * 0.36, innerR * 0.01, 0, innerR * 0.12);
+    ctx.quadraticCurveTo(innerR * 0.36, innerR * 0.01, innerR * 0.72, innerR * 0.13);
+    ctx.lineTo(innerR * 0.66, -innerR * 0.09);
+    ctx.quadraticCurveTo(innerR * 0.36, -innerR * 0.25, 0, -innerR * 0.13);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    // Obor Emas & Api di tengah
+    ctx.save();
+    ctx.translate(cx, cy + innerR * 0.15);
+    // Api
+    ctx.beginPath();
+    ctx.moveTo(0, -innerR * 0.56);
+    ctx.bezierCurveTo(innerR * 0.18, -innerR * 0.38, innerR * 0.16, -innerR * 0.18, 0, -innerR * 0.14);
+    ctx.bezierCurveTo(-innerR * 0.16, -innerR * 0.18, -innerR * 0.18, -innerR * 0.38, 0, -innerR * 0.56);
+    ctx.fillStyle = '#f97316';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -innerR * 0.45);
+    ctx.bezierCurveTo(innerR * 0.10, -innerR * 0.32, innerR * 0.09, -innerR * 0.19, 0, -innerR * 0.16);
+    ctx.bezierCurveTo(-innerR * 0.09, -innerR * 0.19, -innerR * 0.10, -innerR * 0.32, 0, -innerR * 0.45);
+    ctx.fillStyle = '#fde047';
+    ctx.fill();
+    // Gagang Obor
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.032, -innerR * 0.14);
+    ctx.lineTo(s * 0.032, -innerR * 0.14);
+    ctx.lineTo(s * 0.018, innerR * 0.28);
+    ctx.lineTo(-s * 0.018, innerR * 0.28);
+    ctx.closePath();
+    ctx.fillStyle = '#eab308';
+    ctx.fill();
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = s * 0.005;
+    ctx.stroke();
+    ctx.restore();
+
+    // 5 Cincin Olimpiade di atas buku
+    const ringY1 = cy + innerR * 0.42;
+    const ringY2 = cy + innerR * 0.51;
+    const ringR = s * 0.036;
+    const rings = [
+      { x: cx - ringR * 2.2, y: ringY1, c: '#0284c7' },
+      { x: cx, y: ringY1, c: '#0f172a' },
+      { x: cx + ringR * 2.2, y: ringY1, c: '#dc2626' },
+      { x: cx - ringR * 1.1, y: ringY2, c: '#eab308' },
+      { x: cx + ringR * 1.1, y: ringY2, c: '#16a34a' }
+    ];
+    rings.forEach(rg => {
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, ringR, 0, Math.PI * 2);
+      ctx.lineWidth = s * 0.011;
+      ctx.strokeStyle = rg.c;
+      ctx.stroke();
+    });
+
+    ctx.restore();
+
+    // Paus Orca Melompat Melengkung (menonjol melewati lingkaran dalam)
+    ctx.save();
+    ctx.translate(cx, cy - r * 0.14);
+    ctx.rotate(-0.24);
+    // Badan hitam paus
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, r * 0.34);
+    ctx.quadraticCurveTo(-r * 0.25, -r * 0.44, r * 0.52, -r * 0.12);
+    ctx.quadraticCurveTo(r * 0.64, -r * 0.05, r * 0.54, r * 0.05);
+    ctx.quadraticCurveTo(r * 0.05, r * 0.02, -r * 0.48, r * 0.36);
+    ctx.closePath();
+    ctx.fillStyle = '#090d16';
+    ctx.fill();
+    ctx.lineWidth = s * 0.01;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.stroke();
+
+    // Sirip punggung orca
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.10, -r * 0.18);
+    ctx.lineTo(-r * 0.16, -r * 0.44);
+    ctx.quadraticCurveTo(-r * 0.02, -r * 0.34, r * 0.04, -r * 0.18);
+    ctx.closePath();
+    ctx.fillStyle = '#090d16';
+    ctx.fill();
+    ctx.stroke();
+
+    // Ekor paus
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.54, r * 0.30);
+    ctx.lineTo(-r * 0.72, r * 0.44);
+    ctx.lineTo(-r * 0.55, r * 0.48);
+    ctx.lineTo(-r * 0.48, r * 0.36);
+    ctx.closePath();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fill();
+    ctx.stroke();
+
+    // Perut putih & bercak mata putih orca
+    ctx.beginPath();
+    ctx.moveTo(r * 0.16, -r * 0.02);
+    ctx.quadraticCurveTo(r * 0.42, -r * 0.05, r * 0.54, r * 0.04);
+    ctx.quadraticCurveTo(r * 0.32, r * 0.10, r * 0.16, -r * 0.02);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(r * 0.32, -r * 0.11, r * 0.08, r * 0.035, -0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+
+    // Teks Melingkar Atas & Bawah
+    const drawArcText = (txt, radius, startAngle, endAngle, bottom) => {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${Math.round(s * 0.064)}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const step = (endAngle - startAngle) / Math.max(1, txt.length - 1);
+      for(let i = 0; i < txt.length; i++){
+        const ang = startAngle + i * step;
+        ctx.save();
+        ctx.translate(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+        ctx.rotate(bottom ? ang - Math.PI / 2 : ang + Math.PI / 2);
+        ctx.fillText(txt[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+    drawArcText('SMAK KEBERBAKATAN OLAHRAGA', r * 0.80, -Math.PI * 0.90, -Math.PI * 0.10, false);
+    drawArcText('FLOBAMORATA KUPANG', r * 0.81, Math.PI * 0.77, Math.PI * 0.23, true);
+
+    // 2 Bintang Putih di Kiri dan 2 Bintang Putih di Kanan
+    const drawStar = (sx, sy, sr) => {
+      ctx.save();
+      ctx.beginPath();
+      for(let i = 0; i < 10; i++){
+        const rad = i % 2 === 0 ? sr : sr * 0.45;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        if(i === 0) ctx.moveTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad);
+        else ctx.lineTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+    };
+    const starR = s * 0.026;
+    drawStar(cx - r * 0.81, cy + r * 0.05, starR);
+    drawStar(cx - r * 0.77, cy + r * 0.22, starR);
+    drawStar(cx + r * 0.81, cy + r * 0.05, starR);
+    drawStar(cx + r * 0.77, cy + r * 0.22, starR);
+
+    ctx.restore();
+  });
+}
+
+function hydrateLogoCanvases(){
+  const canvases = $$('.sko-logo-canvas');
+  if(!canvases.length) return;
+
+  drawDetailedCrestOnCanvases();
+
+  // 1. Cek apakah user pernah mengunggah file Logo.png secara manual
+  try{
+    const savedLogo = localStorage.getItem(LOGO_KEY);
+    if(savedLogo){
+      const imgSaved = new Image();
+      imgSaved.onload = () => processAndCropLogo(imgSaved, false);
+      imgSaved.src = savedLogo;
+      return;
+    }
+  }catch(e){}
+
+  // 2. Otomatis muat file Logo.png dari folder yang sama
+  let idx = 0;
+  const tryNext = () => {
+    if(idx >= LOGO_CANDIDATES.length) return;
+    const img = new Image();
+    img.onload = () => processAndCropLogo(img, false);
+    img.onerror = () => { idx++; tryNext(); };
+    img.src = LOGO_CANDIDATES[idx];
+  };
+  tryNext();
+}
+
+function triggerUploadLogo(){
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.onchange = e => {
+    const file = e.target.files?.[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        processAndCropLogo(img, true);
+        toast('Logo.png berhasil dipasang & dipotong bulat transparan!');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  inp.click();
+}
+
+function ic(name){
+  const p = {
+    home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    book:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    menu:'<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    card:'<rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="9" x2="18" y2="9"/><line x1="6" y1="14" x2="14" y2="14"/>',
+    table:'<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/>',
+    heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    print:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    up:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+  };
+  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p[name]||''}</svg>`;
+}
+
+const normComma = v => (v === null || v === undefined) ? '' : String(v).replace(/\./g, ',');
+
+function sanitizeCommaInput(raw, allowColon=false){
+  let s = String(raw ?? '').replace(/\./g, ',');
+  if(allowColon){
+    s = s.replace(/[^0-9,:]/g, '');
+    const parts = s.split(':');
+    if(parts.length > 2) s = parts[0] + ':' + parts.slice(1).join('');
+  } else {
+    s = s.replace(/[^0-9,]/g, '');
+  }
+  const cParts = s.split(',');
+  if(cParts.length > 2) s = cParts[0] + ',' + cParts.slice(1).join('');
+  return s;
+}
+
+function fmtComma(num, dec=2){
+  if(num === null || num === undefined || isNaN(num) || num <= 0) return '-';
+  return Number(num).toFixed(dec).replace('.', ',');
+}
+
+function normaLabel(kelas){
+  const k = String(kelas || '').trim().toUpperCase();
+  if(!k) return '';
+  if(k === 'XII' || k === '12') return 'XII (Puncak)';
+  if(k === 'X' || k === 'XI' || k === '10' || k === '11') return 'X–XI';
+  return '';
+}
+
+function normaKey(atlet){
+  const k = String(atlet?.kelas || '').trim().toUpperCase();
+  if(!k) return null;
+  const is12 = (k === 'XII' || k === '12');
+  const isPi = (String(atlet?.jk || '').toUpperCase() === 'P');
+  return (isPi ? 'pi_' : 'pa_') + (is12 ? '12' : 'x');
+}
+
+function parseInputVal(testObj, raw){
+  if(raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if(!s) return null;
+
+  // Format menit:detik untuk 1000 Meter
+  if(testObj.isTime){
+    if(s.includes(':')){
+      const [m, sec] = s.split(':');
+      const mn = parseFloat(m.replace(',','.'));
+      const sc = parseFloat((sec || '0').replace(',','.'));
+      if(isNaN(mn) || isNaN(sc)) return null;
+      return mn * 60 + sc;
+    }
+    const n = parseFloat(s.replace(',','.'));
+    if(isNaN(n)) return null;
+    // Jika input <= 15 dianggap menit desimal, selain itu detik
+    return n <= 15 ? n * 60 : n;
+  }
+
+  const num = parseFloat(s.replace(',','.'));
+  return isNaN(num) ? null : num;
+}
+
+function evalItem(testObj, atlet, rawVal){
+  const nk = normaKey(atlet);
+  if(!nk) return { skor: 0, kat: 'Kelas Kosong', info: '' };
+  const val = parseInputVal(testObj, rawVal);
+  if(val === null || val <= 0) return { skor: 0, kat: '-', info: '' };
+
+  const rules = testObj[nk] || [];
+  if(testObj.isBalke){
+    // Jika input >= 500 dianggap jarak tempuh dalam meter (m), dikonversi ke VO2max = ((jarak/15 - 133) * 0.172) + 33.3
+    let meter = 0, vo2 = 0;
+    if(val >= 500){
+      meter = val;
+      vo2 = ((meter / 15) - 133) * 0.172 + 33.3;
+    } else {
+      vo2 = val;
+      meter = 0;
+    }
+    for(const r of rules){
+      if(r.fn(vo2, meter)){
+        const info = meter > 0 ? `VO2max ≈ ${vo2.toFixed(1).replace('.',',')}` : '';
+        return { skor: r.s, kat: r.kat, info };
+      }
+    }
+    return { skor: 1, kat: 'Very Poor', info: '' };
+  }
+
+  for(const r of rules){
+    if(r.fn(val)) return { skor: r.s, kat: r.kat, info: '' };
+  }
+  return { skor: 1, kat: 'Very Poor', info: '' };
+}
+
+function predikat(avg){
+  if(!avg || avg <= 0) return { kode: '-', label: 'Belum Dinilai', eng: '-', cls: 'p-0' };
+  if(avg >= 4.5) return { kode: 'SB', label: 'Sangat Baik', eng: 'Excellent', cls: 'p-5' };
+  if(avg >= 3.5) return { kode: 'B', label: 'Baik', eng: 'Good', cls: 'p-4' };
+  if(avg >= 2.5) return { kode: 'C', label: 'Cukup', eng: 'Average', cls: 'p-3' };
+  if(avg >= 1.5) return { kode: 'K', label: 'Kurang', eng: 'Poor', cls: 'p-2' };
+  return { kode: 'SK', label: 'Sangat Kurang', eng: 'Very Poor', cls: 'p-1' };
+}
+
+function umumStats(atlet){
+  const tMap = S.tes[atlet.id] || {};
+  let sum = 0, filled = 0;
+  const items = NORMA_ATLETIK.map(t => {
+    const raw = normComma(tMap[t.id] ?? '');
+    const ev = evalItem(t, atlet, raw);
+    if(ev.skor > 0){ sum += ev.skor; filled++; }
+    return { ...t, raw, skor: ev.skor, kat: ev.kat, info: ev.info };
+  });
+  return { filled, sum, avg: filled ? sum / filled : 0, items };
+}
+
+function kecabStats(atlet){
+  const rawList = S.kec[atlet.id] || [];
+  const byName = Object.fromEntries(rawList.map(x => [x.item, x]));
+  const list = KECABANGAN_ATLETIK_ITEMS.map(item => ({
+    item,
+    hasil: normComma(byName[item]?.hasil ?? ''),
+    skor: Number(byName[item]?.skor) || 0
+  }));
+  let sum = 0, filled = 0;
+  list.forEach(it => {
+    if(it.skor > 0){ sum += it.skor; filled++; }
+  });
+  return { filled, sum, avg: filled ? sum / filled : 0, list };
+}
+
+function perilakuSummary(atlet){
+  const arr = S.peri[atlet.id] || [];
+  let sb = 0, b = 0, c = 0;
+  arr.forEach(v => { if(v === 'SB') sb++; else if(v === 'B') b++; else if(v === 'C') c++; });
+  if(!arr.length) return { pred: '-', sb: 0, b: 0, c: 0 };
+  if(c >= 3) return { pred: 'C', sb, b, c };
+  if(sb >= b && sb >= 12) return { pred: 'SB', sb, b, c };
+  return { pred: 'B', sb, b, c };
+}
+
+/* ============================================================================
+   3. HALAMAN LOGIN ADMIN & INSTRUKTUR CABANG OLAHRAGA ATLETIK
+   ============================================================================ */
+let loginRoleTab = 'admin';
+
+function renderLogin(){
+  $('#app').innerHTML = `
+  <div class="login-wrap">
+    <div class="login-glow-bot"></div>
+    <div class="login-card">
+      <div style="text-align:center;margin-bottom:20px">
+        <div class="logo-hero" id="loginLogoHero" title="Klik untuk ganti / unggah file Logo.png" style="cursor:pointer">${logoSkoSvg('login')}</div>
+        <div style="margin:-6px 0 10px">
+          <button type="button" id="btnUploadLogoLogin" class="btn btn-sm" style="font-size:11.5px;padding:4px 10px;border-radius:99px">${ic('up')} Upload File Logo.png</button>
+        </div>
+        <h1 style="margin:0;font-size:17px;font-weight:800;line-height:1.25;letter-spacing:-.01em">SISTEM INFORMASI RAPORT OLAHRAGA</h1>
+        <p style="margin:4px 0 0;font-size:12.5px;color:var(--primary);font-weight:700">Cabang Olahraga Atletik · SKO Flobamorata Kupang</p>
+      </div>
+
+      <div class="role-tabs">
+        <button type="button" class="role-tab ${loginRoleTab==='admin'?'active':''}" data-rtab="admin">Login Admin</button>
+        <button type="button" class="role-tab ${loginRoleTab==='instruktur'?'active':''}" data-rtab="instruktur">Login Instruktur Atletik</button>
+      </div>
+
+      <form id="fLogin" style="display:flex;flex-direction:column;gap:13px">
+        <div class="field">
+          <label>Username (${loginRoleTab === 'admin' ? 'Admin' : 'Instruktur Cabang Olahraga Atletik'})</label>
+          <input class="inp" id="lUser" value="${loginRoleTab === 'admin' ? 'admin' : 'instruktur'}" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input class="inp" id="lPass" type="password" value="${loginRoleTab === 'admin' ? 'admin123' : 'atletik123'}" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit" style="margin-top:4px;padding:11px;font-weight:700;box-shadow:0 8px 20px -6px rgba(29,78,216,.55)">
+          Masuk sebagai ${loginRoleTab === 'admin' ? 'Admin' : 'Instruktur Atletik'}
+        </button>
+      </form>
+
+      <div style="margin-top:16px;padding:11px 12px;border-radius:12px;background:var(--surface-2);font-size:12px;color:var(--muted);border:1px solid var(--line)">
+        <b>Akun Default Sistem:</b><br>
+        • <b>Admin:</b> <code>admin</code> / <code>admin123</code><br>
+        • <b>Instruktur Atletik:</b> <code>instruktur</code> / <code>atletik123</code>
+      </div>
+    </div>
+  </div>`;
+
+  hydrateLogoCanvases();
+
+  $('#loginLogoHero').onclick = triggerUploadLogo;
+  $('#btnUploadLogoLogin').onclick = triggerUploadLogo;
+
+  $$('[data-rtab]').forEach(btn => {
+    btn.onclick = () => {
+      loginRoleTab = btn.dataset.rtab;
+      renderLogin();
+    };
+  });
+
+  $('#fLogin').onsubmit = e => {
+    e.preventDefault();
+    const u = $('#lUser').value.trim();
+    const p = $('#lPass').value.trim();
+    const found = S.users.find(x => x.user === u && x.pass === p && x.role === loginRoleTab);
+    if(!found){
+      toast(`Username atau password ${loginRoleTab === 'admin' ? 'Admin' : 'Instruktur Atletik'} tidak sesuai`);
+      return;
+    }
+    S.session = { user: found.user, role: found.role, nama: found.nama };
+    save();
+    location.hash = '#dashboard';
+    go();
+  };
+}
+
+/* ============================================================================
+   4. SHELL APLIKASI & SIDEBAR NAVIGASI UTAMA
+   ============================================================================ */
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', ic: 'home' },
+  { id: 'identitas', label: 'Identitas Sekolah', ic: 'card' },
+  { id: 'biodata', label: 'Data Atlet Atletik', ic: 'users' },
+  { id: 'tes-umum', label: 'Tes Fisik Umum', ic: 'table' },
+  { id: 'tes-kecabangan', label: 'Tes Kecabangan Atletik', ic: 'trophy' },
+  { id: 'perilaku', label: 'Catatan Perilaku', ic: 'heart' },
+  { id: 'leger', label: 'Leger Nilai', ic: 'layers' },
+  { id: 'raport', label: 'Cetak Raport Atlet', ic: 'print' },
+  { id: 'pedoman', label: 'Pedoman Penilaian', ic: 'book' }
+];
+
+function renderShell(){
+  if($('#side')) return;
+  $('#app').innerHTML = `
+  <div class="shell">
+    <aside class="side" id="side"></aside>
+    <div class="scrim" id="scrim"></div>
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-l">
+          <button class="burger" id="burger" aria-label="Menu">${ic('menu')}</button>
+          <div class="crumb" id="crumb">Dashboard</div>
+        </div>
+        <div class="topbar-r">
+          <span class="chip"><span class="dot"></span><span id="roleBadge"></span></span>
+          <button class="icon-btn" id="themeBtn" title="Ganti Tema">${ic('sun')}</button>
+          <button class="btn btn-sm" id="logoutBtn">${ic('out')} Keluar</button>
+        </div>
+      </header>
+      <main class="content" id="page"></main>
+    </div>
+  </div>`;
+  $('#burger').onclick = () => { $('#side').classList.add('open'); $('#scrim').classList.add('open'); };
+  $('#scrim').onclick = () => { $('#side').classList.remove('open'); $('#scrim').classList.remove('open'); };
+  $('#themeBtn').onclick = () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark';
+  };
+  $('#logoutBtn').onclick = () => {
+    S.session = null;
+    save();
+    go();
+  };
+}
+
+function renderSide(){
+  const ses = S.session;
+  const h = (location.hash || '#dashboard').replace('#', '');
+  $('#side').innerHTML = `
+    <div class="brand">
+      <div class="crest crest-logo">${logoSkoSvg('side')}</div>
+      <div>
+        <h1>RAPORT ATLETIK</h1>
+        <p>${esc(S.identitas.namaSekolah)}</p>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-lbl">Menu Utama</div>
+      ${NAV_ITEMS.map(it => `
+        <a href="#${it.id}" class="${h === it.id ? 'active' : ''}">
+          ${ic(it.ic)}
+          <span>${esc(it.label)}</span>
+          ${it.id === 'biodata' ? `<span class="badge">${S.atlet.length}</span>` : ''}
+        </a>`).join('')}
+    </nav>`;
+
+  $$('#side a').forEach(a => {
+    a.onclick = () => {
+      $('#side').classList.remove('open');
+      $('#scrim').classList.remove('open');
+    };
+  });
+
+  $('#roleBadge').textContent = ses.role === 'admin'
+    ? `Admin · ${ses.nama}`
+    : `Instruktur Atletik · ${ses.nama}`;
+  const activeNav = NAV_ITEMS.find(x => x.id === h) || NAV_ITEMS[0];
+  $('#crumb').textContent = `${activeNav.label} · Periode ${S.identitas.periode} (${S.identitas.tahunPelajaran})`;
+}
+
+/* ============================================================================
+   5. HALAMAN-HALAMAN UTAMA
+   ============================================================================ */
+const R = {};
+
+/* 5.1 DASHBOARD (JUMLAH ATLET, RATA-RATA TES FISIK UMUM, RATA-RATA KECABANGAN) */
+R.dashboard = () => {
+  const n = S.atlet.length;
+  const pa = S.atlet.filter(a => a.jk === 'L').length;
+  const pi = S.atlet.filter(a => a.jk === 'P').length;
+
+  const umumAvgs = S.atlet.map(a => umumStats(a).avg).filter(x => x > 0);
+  const rataUmum = umumAvgs.length ? umumAvgs.reduce((s, x) => s + x, 0) / umumAvgs.length : 0;
+  const prUmum = predikat(rataUmum);
+
+  const kecAvgs = S.atlet.map(a => kecabStats(a).avg).filter(x => x > 0);
+  const rataKec = kecAvgs.length ? kecAvgs.reduce((s, x) => s + x, 0) / kecAvgs.length : 0;
+  const prKec = predikat(rataKec);
+
+  // Rata-rata tiap item tes fisik umum
+  const perItemStats = NORMA_ATLETIK.map(t => {
+    const scores = S.atlet.map(a => evalItem(t, a, S.tes[a.id]?.[t.id]).skor).filter(s => s > 0);
+    const avg = scores.length ? scores.reduce((s, x) => s + x, 0) / scores.length : 0;
+    return { nama: t.nama, avg };
+  });
+
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:0">
+        <div>
+          <h2>SISTEM INFORMASI RAPORT OLAHRAGA CABANG OLAHRAGA ATLETIK</h2>
+          <p class="sub">${esc(S.identitas.namaSekolah)} · Periode Penilaian: <b>${esc(S.identitas.periode)}</b> · Tahun Pelajaran: <b>${esc(S.identitas.tahunPelajaran)}</b></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="#pedoman" class="btn">${ic('book')} Lihat Pedoman Norma</a>
+          <a href="#raport" class="btn btn-primary">${ic('print')} Cetak Raport</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g4">
+      <div class="card stat">
+        ${ic('users')}
+        <div class="n">${n} Atlet</div>
+        <div class="l">Jumlah Atlet (${pa} Putra · ${pi} Putri)</div>
+      </div>
+      <div class="card stat">
+        ${ic('table')}
+        <div class="n">${fmtComma(rataUmum, 2)}</div>
+        <div class="l">Rata-Rata Nilai Tes Fisik Umum (${prUmum.label})</div>
+      </div>
+      <div class="card stat">
+        ${ic('trophy')}
+        <div class="n">${fmtComma(rataKec, 2)}</div>
+        <div class="l">Rata-Rata Nilai Kecabangan Atletik (${prKec.label})</div>
+      </div>
+      <div class="card stat">
+        ${ic('card')}
+        <div class="n">${esc(S.identitas.periode)}</div>
+        <div class="l">Periode Aktif · TP ${esc(S.identitas.tahunPelajaran)}</div>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h3>Rata-Rata Skor per Item Tes Fisik Umum (Skala 1–5)</h3>
+            <p class="sub">Berdasarkan norma Sit & Reach, SBJ, Push Up, Sit Up, Sprint 30m, 300m, 400m, 1000m, dan Balke Test</p>
+          </div>
+        </div>
+        <div class="bar-row">
+          ${perItemStats.map(x => `
+            <div class="bar">
+              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.nama)}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.round((x.avg/5)*100)}%"></div></div>
+              <b style="text-align:right">${fmtComma(x.avg, 2)}</b>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h3>Rekapitulasi Nilai Atlet Cabang Olahraga Atletik</h3>
+            <p class="sub">Klik nama atlet untuk melihat atau mencetak lembar raport</p>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="num">No</th>
+                <th>Nama Atlet</th>
+                <th class="num">Kelas</th>
+                <th class="num">Rata Fisik Umum</th>
+                <th class="num">Rata Kecabangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${S.atlet.length ? S.atlet.map((a, i) => {
+                const u = umumStats(a);
+                const k = kecabStats(a);
+                return `
+                <tr>
+                  <td class="num">${i+1}</td>
+                  <td><a href="#raport" style="font-weight:700;color:var(--primary)">${esc(a.nama)}</a></td>
+                  <td class="num">${a.kelas || '-'}</td>
+                  <td class="num"><span class="pill ${predikat(u.avg).cls}">${fmtComma(u.avg, 2)}</span></td>
+                  <td class="num"><span class="pill ${predikat(k.avg).cls}">${fmtComma(k.avg, 2)}</span></td>
+                </tr>`;
+              }).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--muted)">Belum ada data atlet</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+};
+
+/* 5.2 IDENTITAS SEKOLAH (SESUAI SPESIFIKASI PROMPT) */
+R.identitas = () => {
+  const id = S.identitas;
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Identitas Sekolah & Pejabat Penandatangan Raport</h2>
+          <p class="sub">Seluruh data identitas sekolah, pejabat penandatangan, tahun pelajaran, periode penilaian, dan tanggal raport akan ditampilkan pada lembar raport resmi.</p>
+        </div>
+      </div>
+      <form id="fIdentitas" class="grid g2">
+        <div class="field">
+          <label>Nama Sekolah</label>
+          <input class="inp" name="namaSekolah" value="${esc(id.namaSekolah)}" required>
+        </div>
+        <div class="field">
+          <label>Cabang Olahraga</label>
+          <input class="inp" name="cabor" value="Atletik" readonly>
+        </div>
+
+        <div class="field">
+          <label>Nama Kepala Sekolah</label>
+          <input class="inp" name="kepalaSekolah" value="${esc(id.kepalaSekolah)}" required>
+        </div>
+        <div class="field">
+          <label>NIP Kepala Sekolah</label>
+          <input class="inp" name="nipKepsek" value="${esc(id.nipKepsek)}">
+        </div>
+
+        <div class="field">
+          <label>Nama Wakasek Kurikulum &amp; Kepelatihan</label>
+          <input class="inp" name="wakasek" value="${esc(id.wakasek)}" required>
+        </div>
+        <div class="field">
+          <label>NIP Wakasek Kurikulum &amp; Kepelatihan</label>
+          <input class="inp" name="nipWakasek" value="${esc(id.nipWakasek)}">
+        </div>
+
+        <div class="field">
+          <label>Konsultan Olahraga</label>
+          <input class="inp" name="konsultan" value="${esc(id.konsultan)}">
+        </div>
+        <div class="field">
+          <label>Nama Instruktur I</label>
+          <input class="inp" name="instruktur1" value="${esc(id.instruktur1)}" required>
+        </div>
+
+        <div class="field">
+          <label>Nama Instruktur II</label>
+          <input class="inp" name="instruktur2" value="${esc(id.instruktur2)}">
+        </div>
+        <div class="field">
+          <label>Tahun Pelajaran</label>
+          <select class="inp" name="tahunPelajaran">
+            ${TAHUN_PELAJARAN_LIST.map(tp => `<option value="${tp}" ${id.tahunPelajaran === tp ? 'selected' : ''}>${tp}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Periode Penilaian</label>
+          <select class="inp" name="periode">
+            ${PERIODE_LIST.map(pr => `<option value="${pr}" ${id.periode === pr ? 'selected' : ''}>${pr}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Tanggal Raport (Kupang, Tanggal/Bulan/Tahun)</label>
+          <input class="inp" name="tanggalRaport" value="${esc(id.tanggalRaport)}" placeholder="Kupang, 28 Maret 2027" required>
+        </div>
+
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+          <button type="submit" class="btn btn-primary">Simpan Identitas Sekolah</button>
+        </div>
+      </form>
+    </div>`;
+
+  $('#fIdentitas').onsubmit = e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    fd.forEach((v, k) => { S.identitas[k] = String(v).trim(); });
+    save();
+    renderSide();
+    toast('Identitas sekolah berhasil disimpan');
+  };
+};
+
+/* 5.3 DATA ATLET ATLETIK */
+R.biodata = () => {
+  const kelasBadge = kls => {
+    const k = String(kls || '').trim().toUpperCase();
+    if(!k) return `<span class="pill p-kls-empty">Kosong</span>`;
+    if(k === 'X') return `<span class="pill p-kls-x">Kelas X</span>`;
+    if(k === 'XI') return `<span class="pill p-kls-xi">Kelas XI</span>`;
+    if(k === 'XII') return `<span class="pill p-kls-xii">Kelas XII</span>`;
+    return `<span class="pill p-4">${esc(k)}</span>`;
+  };
+  const normaBadge = kls => {
+    const n = normaLabel(kls);
+    if(!n) return `<span class="pill p-kls-empty">– (Kosong)</span>`;
+    return `<span class="pill ${n.includes('XII') ? 'p-kls-xii' : 'p-kls-x'}">Norma ${n}</span>`;
+  };
+
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Data Atlet Cabang Olahraga Atletik</h2>
+          <p class="sub">Jika kolom <b>Kelas</b> kosong, norma penilaian tidak diterapkan sampai kelas diisi.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn" id="btnImpAtlet">${ic('up')} Import Data</button>
+          <button type="button" class="btn btn-accent" id="btnExpAtlet">${ic('down')} Export Excel</button>
+          <button type="button" class="btn btn-primary" id="btnAddAtlet">${ic('plus')} Tambah Atlet</button>
+          <button type="button" class="btn btn-primary" id="btnSaveAtlet">Simpan</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="freeze-table">
+          <thead>
+            <tr>
+              <th class="fz-c1 num">No</th>
+              <th class="fz-c2">Nama Atlet</th>
+              <th class="num">JK</th>
+              <th class="num">Kelas</th>
+              <th class="num">Norma Dipakai</th>
+              <th class="num">Status</th>
+              <th class="num">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${S.atlet.length ? S.atlet.map((a, i) => `
+              <tr>
+                <td class="fz-c1 num"><b>${i+1}</b></td>
+                <td class="fz-c2"><b>${esc(a.nama)}</b></td>
+                <td class="num"><span class="pill ${a.jk==='P'?'p-jk-p':'p-jk-l'}">${a.jk==='P'?'Putri (P)':'Putra (L)'}</span></td>
+                <td class="num">${kelasBadge(a.kelas)}</td>
+                <td class="num">${normaBadge(a.kelas)}</td>
+                <td class="num"><span class="pill ${a.status==='Aktif'?'p-5':'p-1'}">${esc(a.status || 'Aktif')}</span></td>
+                <td class="num" style="white-space:nowrap">
+                  <button type="button" class="btn btn-sm" data-edit-atl="${a.id}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-atl="${a.id}">Hapus</button>
+                </td>
+              </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data atlet. Klik <b>Tambah Atlet</b> atau <b>Import Data</b>.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  const openAtletForm = (existing=null) => {
+    openModal(`
+      <h3 style="margin-top:0">${existing ? 'Edit Data Atlet' : 'Tambah Data Atlet Atletik'}</h3>
+      <form id="fAtlet" style="display:flex;flex-direction:column;gap:12px">
+        <div class="field">
+          <label>Nama Lengkap Atlet</label>
+          <input class="inp" name="nama" value="${esc(existing?.nama || '')}" required placeholder="Contoh: Yohanes Gabriel Lado">
+        </div>
+        <div class="grid g2">
+          <div class="field">
+            <label>Jenis Kelamin</label>
+            <select class="inp" name="jk">
+              <option value="L" ${existing?.jk==='L'?'selected':''}>Putra (L)</option>
+              <option value="P" ${existing?.jk==='P'?'selected':''}>Putri (P)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Kelas (Kosongkan jika belum ada)</label>
+            <select class="inp" name="kelas">
+              <option value="" ${!existing?.kelas?'selected':''}>– Kosong –</option>
+              <option value="X" ${existing?.kelas==='X'?'selected':''}>X</option>
+              <option value="XI" ${existing?.kelas==='XI'?'selected':''}>XI</option>
+              <option value="XII" ${existing?.kelas==='XII'?'selected':''}>XII</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Status Atlet</label>
+          <select class="inp" name="status">
+            <option value="Aktif" ${(existing?.status||'Aktif')==='Aktif'?'selected':''}>Aktif</option>
+            <option value="Nonaktif" ${existing?.status==='Nonaktif'?'selected':''}>Nonaktif</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>`);
+
+    $('#fAtlet').onsubmit = e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const data = {
+        id: existing ? existing.id : 'atl-' + Date.now(),
+        nama: String(fd.get('nama')).trim(),
+        jk: String(fd.get('jk')),
+        kelas: String(fd.get('kelas')).trim(),
+        status: String(fd.get('status'))
+      };
+      if(existing){
+        Object.assign(existing, data);
+      } else {
+        S.atlet.push(data);
+        S.tes[data.id] = {};
+        S.kec[data.id] = KECABANGAN_ATLETIK_ITEMS.map(item => ({ item, hasil: '', skor: 0 }));
+        S.peri[data.id] = PERILAKU_LIST.map(() => 'SB');
+      }
+      save();
+      closeModal();
+      renderSide();
+      R.biodata();
+      toast(existing ? 'Data atlet berhasil diperbarui' : 'Atlet baru berhasil ditambahkan');
+    };
+  };
+
+  $('#btnAddAtlet').onclick = () => openAtletForm(null);
+
+  $('#btnSaveAtlet').onclick = () => {
+    save();
+    renderSide();
+    toast('Seluruh data atlet berhasil disimpan');
+  };
+
+  $$('[data-edit-atl]').forEach(btn => {
+    btn.onclick = () => openAtletForm(S.atlet.find(x => x.id === btn.dataset.editAtl));
+  });
+
+  $$('[data-del-atl]').forEach(btn => {
+    btn.onclick = () => {
+      const a = S.atlet.find(x => x.id === btn.dataset.delAtl);
+      if(!a) return;
+      openModal(`
+        <h3 style="margin-top:0">Hapus Data Atlet</h3>
+        <p>Yakin ingin menghapus data atlet <b>${esc(a.nama)}</b> beserta seluruh nilainya?</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="button" class="btn btn-danger" id="btnConfirmDel">Hapus</button>
+        </div>`);
+      $('#btnConfirmDel').onclick = () => {
+        S.atlet = S.atlet.filter(x => x.id !== a.id);
+        delete S.tes[a.id];
+        delete S.kec[a.id];
+        delete S.peri[a.id];
+        save();
+        closeModal();
+        renderSide();
+        R.biodata();
+        toast('Data atlet dihapus');
+      };
+    };
+  });
+
+  $('#btnExpAtlet').onclick = () => {
+    if(typeof XLSX === 'undefined'){ toast('Pustaka Excel tidak tersedia'); return; }
+    const rows = S.atlet.map((a, i) => ({
+      'No': i + 1,
+      'Nama Atlet': a.nama,
+      'JK': a.jk === 'P' ? 'Putri (P)' : 'Putra (L)',
+      'Kelas': a.kelas || '',
+      'Norma Dipakai': normaLabel(a.kelas),
+      'Status': a.status || 'Aktif'
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Data Atlet Atletik');
+    XLSX.writeFile(wb, 'Data_Atlet_Atletik.xlsx');
+    toast('Data atlet berhasil diekspor ke Excel');
+  };
+
+  $('#btnImpAtlet').onclick = () => {
+    openModal(`
+      <h3 style="margin-top:0">Import Data Atlet Atletik</h3>
+      <p class="sub" style="margin-bottom:12px">Unggah file Excel (<code>.xlsx</code> / <code>.xls</code>) atau <code>.csv</code> dengan kolom: <b>No, Nama Atlet, JK, Kelas, Status</b>.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="field">
+          <label>Pilih File Excel / CSV</label>
+          <input type="file" class="inp" id="impAtletFile" accept=".xlsx,.xls,.csv">
+        </div>
+        <div class="field">
+          <label>Mode Import</label>
+          <select class="inp" id="impAtletMode">
+            <option value="append">Tambahkan ke data atlet yang sudah ada</option>
+            <option value="replace">Ganti seluruh data atlet yang ada</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:6px">
+          <button type="button" class="btn btn-sm" id="btnUnduhTplAtlet">${ic('down')} Unduh Template Excel</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn" onclick="closeModal()">Batal</button>
+            <button type="button" class="btn btn-primary" id="btnProsesImpAtlet">Proses Import</button>
+          </div>
+        </div>
+      </div>`);
+
+    $('#btnUnduhTplAtlet').onclick = () => {
+      if(typeof XLSX === 'undefined'){ toast('Pustaka Excel tidak tersedia'); return; }
+      const tpl = [
+        { 'No': 1, 'Nama Atlet': 'Contoh Atlet Putra', 'JK': 'L', 'Kelas': 'X', 'Status': 'Aktif' },
+        { 'No': 2, 'Nama Atlet': 'Contoh Atlet Putri', 'JK': 'P', 'Kelas': 'XII', 'Status': 'Aktif' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(tpl);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template Atlet');
+      XLSX.writeFile(wb, 'Template_Import_Atlet_Atletik.xlsx');
+      toast('Template Excel berhasil diunduh');
+    };
+
+    $('#btnProsesImpAtlet').onclick = () => {
+      const fileInput = $('#impAtletFile');
+      const file = fileInput?.files?.[0];
+      if(!file){ toast('Silakan pilih file Excel atau CSV terlebih dahulu'); return; }
+      if(typeof XLSX === 'undefined'){ toast('Pustaka Excel tidak tersedia'); return; }
+
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try{
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          const imported = [];
+
+          rawRows.forEach((r, idx) => {
+            const normRow = {};
+            Object.keys(r).forEach(k => { normRow[k.trim().toLowerCase()] = r[k]; });
+            const nama = String(normRow['nama atlet'] || normRow['nama'] || '').trim();
+            if(!nama) return;
+
+            const jkRaw = String(normRow['jk'] || normRow['jenis kelamin'] || 'L').trim().toUpperCase();
+            const jk = (jkRaw.startsWith('P') || jkRaw.includes('PUTRI')) ? 'P' : 'L';
+
+            let klsRaw = String(normRow['kelas'] || '').trim().toUpperCase();
+            if(klsRaw === '10') klsRaw = 'X';
+            else if(klsRaw === '11') klsRaw = 'XI';
+            else if(klsRaw === '12') klsRaw = 'XII';
+            else if(!['X','XI','XII'].includes(klsRaw)) klsRaw = '';
+
+            const stRaw = String(normRow['status'] || 'Aktif').trim();
+            const status = stRaw.toLowerCase().includes('non') ? 'Nonaktif' : 'Aktif';
+
+            imported.push({
+              id: 'atl-' + Date.now() + '-' + idx,
+              nama,
+              jk,
+              kelas: klsRaw,
+              status
+            });
+          });
+
+          if(!imported.length){
+            toast('Tidak ada baris data atlet yang valid pada file');
+            return;
+          }
+
+          if($('#impAtletMode').value === 'replace'){
+            S.atlet = [];
+            S.tes = {};
+            S.kec = {};
+            S.peri = {};
+          }
+
+          imported.forEach(a => {
+            S.atlet.push(a);
+            S.tes[a.id] = {};
+            S.kec[a.id] = KECABANGAN_ATLETIK_ITEMS.map(item => ({ item, hasil: '', skor: 0 }));
+            S.peri[a.id] = PERILAKU_LIST.map(() => 'SB');
+          });
+
+          save();
+          closeModal();
+          renderSide();
+          R.biodata();
+          toast(`${imported.length} data atlet berhasil diimpor`);
+        }catch(err){
+          toast('Gagal membaca file. Pastikan format Excel/CSV sesuai template');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+  };
+};
+
+/* 5.4 INPUT TES FISIK UMUM (9 ITEM TES SESUAI NORMA - FORM PER ATLET & REKAP) */
+let selTesUmumId = null;
+let tesUmumMode = 'form'; // 'form' = Form Input Masing-Masing Atlet, 'tabel' = Tabel Rekap Semua Atlet
+
+R['tes-umum'] = () => {
+  if(!S.atlet.length){
+    $('#page').innerHTML = `
+      <div class="card">
+        <div class="card-hd"><div><h2>Tes Fisik Umum Cabang Olahraga Atletik</h2></div></div>
+        <p style="color:var(--muted)">Belum ada data atlet. Silakan tambahkan data atlet terlebih dahulu di menu <b>Data Atlet Atletik</b>.</p>
+      </div>`;
+    return;
+  }
+
+  if(!selTesUmumId || !S.atlet.some(a => a.id === selTesUmumId)){
+    selTesUmumId = S.atlet[0].id;
+  }
+  const activeAtlet = S.atlet.find(a => a.id === selTesUmumId) || S.atlet[0];
+  const activeIdx = S.atlet.findIndex(a => a.id === activeAtlet.id);
+  const stActive = umumStats(activeAtlet);
+  const prActive = predikat(stActive.avg);
+  const noNorma = !normaKey(activeAtlet);
+
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:0">
+        <div>
+          <h2>Tes Fisik Umum Cabang Olahraga Atletik</h2>
+          <p class="sub">Input hasil tes masing-masing atlet dengan perhitungan skor (1–5) dan kategori otomatis secara real-time.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn ${tesUmumMode==='form'?'btn-primary':''}" id="btnModeForm">Form Input Per Atlet</button>
+          <button type="button" class="btn ${tesUmumMode==='tabel'?'btn-primary':''}" id="btnModeTabel">Tabel Rekap Semua Atlet</button>
+        </div>
+      </div>
+    </div>
+
+    ${tesUmumMode === 'form' ? `
+      <div class="grid" style="grid-template-columns:minmax(250px,310px) 1fr;align-items:start">
+        <!-- Panel Kiri: Daftar Pilihan Atlet -->
+        <div class="card" style="padding:14px">
+          <div class="card-hd" style="margin-bottom:8px">
+            <div>
+              <h3 style="font-size:14.5px">Daftar Atlet (${S.atlet.length})</h3>
+              <p class="sub" style="font-size:12px">Pilih atlet untuk mengisi nilai</p>
+            </div>
+          </div>
+          <input class="inp" id="srchTesAtlet" placeholder="Cari nama atlet..." style="margin-bottom:10px;padding:7px 10px;font-size:13px">
+          <div id="listTesAtlet" style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">
+            ${S.atlet.map((a, i) => {
+              const u = umumStats(a);
+              const isSel = a.id === activeAtlet.id;
+              return `
+              <button type="button" class="pick-atl-btn" data-pick-atl="${a.id}" data-nama="${esc(a.nama.toLowerCase())}"
+                style="text-align:left;padding:10px 11px;border-radius:11px;border:1px solid ${isSel?'var(--primary)':'var(--line)'};background:${isSel?'var(--primary-soft)':'var(--surface)'};display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div style="min-width:0">
+                  <div style="font-weight:700;font-size:13px;color:${isSel?'var(--primary)':'var(--ink)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i+1}. ${esc(a.nama)}</div>
+                  <div style="font-size:11.5px;color:var(--muted)">${a.jk==='P'?'Putri':'Putra'} · ${a.kelas ? 'Kelas ' + esc(a.kelas) : 'Kelas Kosong'}</div>
+                </div>
+                <span class="pill ${predikat(u.avg).cls}" style="font-size:11px;padding:2px 8px">${fmtComma(u.avg, 2)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Panel Kanan: Form Input Masing-Masing Atlet -->
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h3 style="font-size:17px">${esc(activeAtlet.nama)}</h3>
+              <p class="sub">
+                ${activeAtlet.jk === 'P' ? 'Putri (P)' : 'Putra (L)'} ·
+                ${activeAtlet.kelas ? `Kelas <b>${esc(activeAtlet.kelas)}</b> (Norma <b>${normaLabel(activeAtlet.kelas)}</b>)` : '<span style="color:var(--warn);font-weight:700">Kelas belum diisi (Norma belum aktif)</span>'}
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm" id="btnPrevAtl" ${activeIdx <= 0 ? 'disabled' : ''}>← Sebelumnya</button>
+              <button type="button" class="btn btn-sm" id="btnNextAtl" ${activeIdx >= S.atlet.length - 1 ? 'disabled' : ''}>Berikutnya →</button>
+            </div>
+          </div>
+
+          ${noNorma ? `
+            <div style="padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600;margin-bottom:12px">
+              Perhatian: Kelas atlet ini masih kosong. Silakan isi kelas pada menu <b>Data Atlet Atletik</b> agar sistem dapat menghitung skor norma secara otomatis.
+            </div>` : ''}
+
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:14px">
+            <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px">
+              <span>Item Terisi: <b id="fSumFilled">${stActive.filled} / ${NORMA_ATLETIK.length}</b></span>
+              <span>Rata-Rata Skor: <b id="fSumAvg" style="font-size:15px;color:var(--primary)">${fmtComma(stActive.avg, 2)}</b></span>
+            </div>
+            <div id="fSumPred"><span class="pill ${prActive.cls}">${prActive.label} (${prActive.eng})</span></div>
+          </div>
+
+          <form id="fSingleTesUmum">
+            <div class="grid g2">
+              ${stActive.items.map((it, idx) => `
+                <div style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+                    <div>
+                      <div style="font-weight:700;font-size:13.5px">${idx+1}. ${esc(it.nama)}</div>
+                      <div style="font-size:11.5px;color:var(--muted)">Satuan: <b>${esc(it.satuan)}</b>${it.isTime ? ' (format menit:detik)' : it.isBalke ? ' (meter atau VO2max)' : ''}</div>
+                    </div>
+                    <span class="pill p-${it.skor}" id="badge_${it.id}">Nilai ${it.skor} · ${esc(it.kat)}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <input class="inp inp-single-tes" id="in_${it.id}" data-tid="${it.id}" data-time="${it.isTime?1:0}"
+                      value="${esc(it.raw)}" placeholder="Contoh: ${esc(it.placeholder)}"
+                      style="font-weight:700;font-size:14.5px;text-align:right">
+                  </div>
+                  <div id="info_${it.id}" style="font-size:11.5px;color:var(--accent);font-weight:600;margin-top:5px;min-height:16px">${esc(it.info || '')}</div>
+                </div>`).join('')}
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+              <button type="submit" class="btn btn-primary">Simpan Nilai ${esc(activeAtlet.nama)}</button>
+              ${activeIdx < S.atlet.length - 1 ? `<button type="button" class="btn btn-accent" id="btnSaveAndNext">Simpan &amp; Lanjut Atlet Berikutnya →</button>` : ''}
+            </div>
+          </form>
+        </div>
+      </div>
+    ` : `
+      <!-- Mode Tabel Rekap Semua Atlet -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h3>Rekapitulasi Tes Fisik Umum Semua Atlet</h3>
+            <p class="sub">Klik tombol <b>Input Form</b> pada baris atlet untuk mengisi nilai melalui form per atlet.</p>
+          </div>
+          <button class="btn btn-primary" id="btnSaveUmum">Simpan Semua Perubahan Tabel</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="freeze-table">
+            <thead>
+              <tr>
+                <th class="fz-c1 num">No</th>
+                <th class="fz-c2">Nama Atlet</th>
+                <th class="num">JK / Kls</th>
+                ${NORMA_ATLETIK.map(t => `<th class="num">${esc(t.kode)}. ${esc(t.nama)}<br><span style="font-weight:500;font-size:10.5px">(${esc(t.satuan)})</span></th>`).join('')}
+                <th class="num">Rata-Rata</th>
+                <th class="num">Predikat</th>
+                <th class="num">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${S.atlet.map((a, i) => {
+                const st = umumStats(a);
+                const pr = predikat(st.avg);
+                return `
+                <tr>
+                  <td class="fz-c1 num"><b>${i+1}</b></td>
+                  <td class="fz-c2"><b>${esc(a.nama)}</b></td>
+                  <td class="num"><span class="pill ${a.jk==='P'?'p-jk-p':'p-jk-l'}">${a.jk}</span> ${a.kelas ? `<span class="pill p-4">${esc(a.kelas)}</span>` : `<span class="pill p-kls-empty">Kosong</span>`}</td>
+                  ${st.items.map(it => `
+                    <td class="num">
+                      <input class="cell-inp inp-tes" data-aid="${a.id}" data-tid="${it.id}" data-time="${it.isTime?1:0}" value="${esc(it.raw)}" placeholder="${esc(it.placeholder)}">
+                      <div style="margin-top:4px">
+                        <span class="pill p-${it.skor}" style="font-size:10.5px;padding:1px 7px">Nilai ${it.skor} · ${esc(it.kat)}</span>
+                      </div>
+                    </td>`).join('')}
+                  <td class="num"><b>${fmtComma(st.avg, 2)}</b></td>
+                  <td class="num"><span class="pill ${pr.cls}">${pr.label}</span></td>
+                  <td class="num"><button type="button" class="btn btn-sm btn-primary" data-open-form="${a.id}">Input Form</button></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `}`;
+
+  $('#btnModeForm').onclick = () => { tesUmumMode = 'form'; R['tes-umum'](); };
+  $('#btnModeTabel').onclick = () => { tesUmumMode = 'tabel'; R['tes-umum'](); };
+
+  if(tesUmumMode === 'form'){
+    $('#srchTesAtlet').oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      $$('.pick-atl-btn').forEach(b => {
+        b.style.display = (!q || b.dataset.nama.includes(q)) ? 'flex' : 'none';
+      });
+    };
+
+    $$('.pick-atl-btn').forEach(b => {
+      b.onclick = () => {
+        selTesUmumId = b.dataset.pickAtl;
+        R['tes-umum']();
+      };
+    });
+
+    if($('#btnPrevAtl')){
+      $('#btnPrevAtl').onclick = () => {
+        if(activeIdx > 0){ selTesUmumId = S.atlet[activeIdx - 1].id; R['tes-umum'](); }
+      };
+    }
+    if($('#btnNextAtl')){
+      $('#btnNextAtl').onclick = () => {
+        if(activeIdx < S.atlet.length - 1){ selTesUmumId = S.atlet[activeIdx + 1].id; R['tes-umum'](); }
+      };
+    }
+
+    const recalcSingle = () => {
+      let sum = 0, filled = 0;
+      $$('.inp-single-tes').forEach(inp => {
+        const clean = sanitizeCommaInput(inp.value, inp.dataset.time === '1');
+        if(inp.value !== clean) inp.value = clean;
+        const tObj = NORMA_ATLETIK.find(x => x.id === inp.dataset.tid);
+        const ev = evalItem(tObj, activeAtlet, clean);
+        const bdg = $('#badge_' + tObj.id);
+        const inf = $('#info_' + tObj.id);
+        if(bdg){
+          bdg.className = `pill p-${ev.skor}`;
+          bdg.textContent = `Nilai ${ev.skor} · ${ev.kat}`;
+        }
+        if(inf) inf.textContent = ev.info || '';
+        if(ev.skor > 0){ sum += ev.skor; filled++; }
+      });
+      const avg = filled ? sum / filled : 0;
+      const pr = predikat(avg);
+      $('#fSumFilled').textContent = `${filled} / ${NORMA_ATLETIK.length}`;
+      $('#fSumAvg').textContent = fmtComma(avg, 2);
+      $('#fSumPred').innerHTML = `<span class="pill ${pr.cls}">${pr.label} (${pr.eng})</span>`;
+    };
+
+    $$('.inp-single-tes').forEach(inp => inp.addEventListener('input', recalcSingle));
+
+    const saveCurrentAtlet = (goNext=false) => {
+      if(!S.tes[activeAtlet.id]) S.tes[activeAtlet.id] = {};
+      $$('.inp-single-tes').forEach(inp => {
+        S.tes[activeAtlet.id][inp.dataset.tid] = sanitizeCommaInput(inp.value, inp.dataset.time === '1');
+      });
+      save();
+      toast(`Nilai tes fisik umum ${activeAtlet.nama} berhasil disimpan`);
+      if(goNext && activeIdx < S.atlet.length - 1){
+        selTesUmumId = S.atlet[activeIdx + 1].id;
+      }
+      R['tes-umum']();
+    };
+
+    $('#fSingleTesUmum').onsubmit = e => {
+      e.preventDefault();
+      saveCurrentAtlet(false);
+    };
+
+    if($('#btnSaveAndNext')){
+      $('#btnSaveAndNext').onclick = () => saveCurrentAtlet(true);
+    }
+  } else {
+    $$('.inp-tes').forEach(inp => {
+      inp.addEventListener('input', () => {
+        inp.value = sanitizeCommaInput(inp.value, inp.dataset.time === '1');
+      });
+    });
+
+    $$('[data-open-form]').forEach(btn => {
+      btn.onclick = () => {
+        selTesUmumId = btn.dataset.openForm;
+        tesUmumMode = 'form';
+        R['tes-umum']();
+      };
+    });
+
+    $('#btnSaveUmum').onclick = () => {
+      $$('.inp-tes').forEach(inp => {
+        const aid = inp.dataset.aid, tid = inp.dataset.tid;
+        if(!S.tes[aid]) S.tes[aid] = {};
+        S.tes[aid][tid] = sanitizeCommaInput(inp.value, inp.dataset.time === '1');
+      });
+      save();
+      R['tes-umum']();
+      toast('Nilai tes fisik umum semua atlet berhasil disimpan');
+    };
+  }
+};
+
+/* 5.5 TES KECABANGAN ATLETIK */
+R['tes-kecabangan'] = () => {
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Penilaian Tes Kecabangan Atletik</h2>
+          <p class="sub">Penilaian 9 item tes kecabangan Atletik (Target Waktu 100 M, 30 M Dari Star Blok, 30 M Flaying, 200 M, 400 M, 800 M, 10 Langkah Bounding Run, 1/2 Squat, dan Runing Velocity At mmol/l)</p>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="freeze-table">
+          <thead>
+            <tr>
+              <th class="fz-c1 num">No</th>
+              <th class="fz-c2">Nama Atlet</th>
+              ${KECABANGAN_ATLETIK_ITEMS.map(nm => `<th class="num" style="min-width:130px;white-space:normal;line-height:1.25">${esc(nm)}</th>`).join('')}
+              <th class="num">Rata-Rata</th>
+              <th class="num">Predikat</th>
+              <th class="num">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${S.atlet.length ? S.atlet.map((a, i) => {
+              const st = kecabStats(a);
+              const pr = predikat(st.avg);
+              return `
+              <tr>
+                <td class="fz-c1 num"><b>${i+1}</b></td>
+                <td class="fz-c2"><b>${esc(a.nama)}</b></td>
+                ${st.list.map(x => `
+                  <td class="num">
+                    ${x.hasil ? `<div style="font-weight:700;margin-bottom:3px">${esc(x.hasil)}</div>` : ''}
+                    ${x.skor > 0 ? `<span class="pill p-${x.skor}" style="font-size:11px;padding:2px 8px">Nilai ${x.skor}</span>` : '<span style="color:var(--muted)">–</span>'}
+                  </td>`).join('')}
+                <td class="num"><b>${fmtComma(st.avg, 2)}</b></td>
+                <td class="num"><span class="pill ${pr.cls}">${pr.label}</span></td>
+                <td class="num"><button class="btn btn-sm btn-primary" data-ed-kec="${a.id}">Atur Nilai</button></td>
+              </tr>`;
+            }).join('') : `<tr><td colspan="${KECABANGAN_ATLETIK_ITEMS.length + 5}" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data atlet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  $$('[data-ed-kec]').forEach(btn => {
+    btn.onclick = () => {
+      const aid = btn.dataset.edKec;
+      const a = S.atlet.find(x => x.id === aid);
+      const list = kecabStats(a).list.map(x => ({ ...x }));
+
+      openModal(`
+        <h3 style="margin-top:0">Tes Kecabangan Atletik – ${esc(a.nama)}</h3>
+        <p class="sub" style="margin-bottom:12px">Isi hasil pengukuran tes dan pilih skor penilaian (1–5) untuk setiap item tes kecabangan Atletik.</p>
+        <div id="kList" style="display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto;padding-right:4px;margin-bottom:12px">
+          ${list.map((it, idx) => `
+            <div style="display:grid;grid-template-columns:1fr 96px 104px;gap:8px;align-items:center">
+              <input class="inp k-name" data-idx="${idx}" value="${esc(it.item)}" readonly style="background:var(--surface-2);font-weight:600;font-size:12.5px">
+              <input class="inp k-hasil" data-idx="${idx}" value="${esc(it.hasil)}" placeholder="Hasil" style="text-align:right">
+              <select class="inp k-skor" data-idx="${idx}">
+                <option value="0" ${Number(it.skor)===0?'selected':''}>– Skor –</option>
+                ${[5,4,3,2,1].map(s => `<option value="${s}" ${Number(it.skor)===s?'selected':''}>Nilai ${s}</option>`).join('')}
+              </select>
+            </div>`).join('')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="button" class="btn btn-primary" id="btnSaveKec">Simpan</button>
+        </div>`);
+
+      $$('.k-hasil').forEach(inp => {
+        inp.oninput = () => {
+          inp.value = normComma(inp.value);
+          list[inp.dataset.idx].hasil = inp.value.trim();
+        };
+      });
+      $$('.k-skor').forEach(sel => {
+        sel.onchange = () => { list[sel.dataset.idx].skor = Number(sel.value); };
+      });
+      $('#btnSaveKec').onclick = () => {
+        S.kec[aid] = list.map(x => ({ item: x.item, hasil: normComma(x.hasil).trim(), skor: Number(x.skor) || 0 }));
+        save(); closeModal(); go(); toast('Nilai kecabangan atletik disimpan');
+      };
+    };
+  });
+};
+
+/* 5.6 CATATAN PERILAKU */
+R.perilaku = () => {
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Catatan Nilai-Nilai Perilaku Atlet</h2>
+          <p class="sub">Penilaian 20 indikator perilaku olahraga (SB = Sangat Baik, B = Baik, C = Cukup)</p>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="freeze-table">
+          <thead>
+            <tr>
+              <th class="fz-c1 num">No</th>
+              <th class="fz-c2">Nama Atlet</th>
+              <th class="num">Sangat Baik (SB)</th>
+              <th class="num">Baik (B)</th>
+              <th class="num">Cukup (C)</th>
+              <th class="num">Predikat Akhir</th>
+              <th class="num">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${S.atlet.length ? S.atlet.map((a, i) => {
+              const sm = perilakuSummary(a);
+              return `
+              <tr>
+                <td class="fz-c1 num"><b>${i+1}</b></td>
+                <td class="fz-c2"><b>${esc(a.nama)}</b></td>
+                <td class="num"><span class="pill p-5">${sm.sb}</span></td>
+                <td class="num"><span class="pill p-4">${sm.b}</span></td>
+                <td class="num"><span class="pill p-2">${sm.c}</span></td>
+                <td class="num"><b>${sm.pred}</b></td>
+                <td class="num"><button class="btn btn-sm btn-primary" data-ed-peri="${a.id}">Isi Perilaku</button></td>
+              </tr>`;
+            }).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data atlet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  $$('[data-ed-peri]').forEach(btn => {
+    btn.onclick = () => {
+      const aid = btn.dataset.edPeri;
+      const a = S.atlet.find(x => x.id === aid);
+      const cur = S.peri[aid] || PERILAKU_LIST.map(() => 'SB');
+      openModal(`
+        <h3 style="margin-top:0">Catatan Perilaku – ${esc(a.nama)}</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto;padding-right:4px">
+          ${PERILAKU_LIST.map((p, idx) => `
+            <div style="display:grid;grid-template-columns:28px 1fr 95px;gap:8px;align-items:center;padding:6px;border-bottom:1px solid var(--line)">
+              <b>${idx+1}.</b>
+              <span style="font-size:12.5px">${esc(p)}</span>
+              <select class="inp p-sel" data-idx="${idx}" style="padding:5px 8px">
+                <option value="SB" ${cur[idx]==='SB'?'selected':''}>SB</option>
+                <option value="B" ${cur[idx]==='B'?'selected':''}>B</option>
+                <option value="C" ${cur[idx]==='C'?'selected':''}>C</option>
+              </select>
+            </div>`).join('')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="button" class="btn btn-primary" id="btnSavePeri">Simpan Catatan</button>
+        </div>`);
+      $('#btnSavePeri').onclick = () => {
+        S.peri[aid] = $$('.p-sel').map(s => s.value);
+        save(); closeModal(); go(); toast('Catatan perilaku disimpan');
+      };
+    };
+  });
+};
+
+/* 5.7 LEGER NILAI GABUNGAN */
+R.leger = () => {
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Leger Nilai Keseluruhan Cabang Olahraga Atletik</h2>
+          <p class="sub">Periode ${esc(S.identitas.periode)} · Tahun Pelajaran ${esc(S.identitas.tahunPelajaran)}</p>
+        </div>
+        <button type="button" class="btn btn-accent" id="btnExpLeger">${ic('down')} Export Leger Excel</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="freeze-table">
+          <thead>
+            <tr>
+              <th class="fz-c1 num">No</th>
+              <th class="fz-c2">Nama Atlet</th>
+              <th class="num">JK</th>
+              <th class="num">Kelas</th>
+              ${NORMA_ATLETIK.map(t => `<th class="num">${esc(t.kode)}. ${esc(t.nama)}</th>`).join('')}
+              <th class="num">Rata Umum</th>
+              <th class="num">Rata Kecabangan</th>
+              <th class="num">Nilai Akhir</th>
+              <th class="num">Predikat</th>
+              <th class="num">Perilaku</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${S.atlet.length ? S.atlet.map((a, i) => {
+              const u = umumStats(a);
+              const k = kecabStats(a);
+              const akhir = (u.avg && k.avg) ? (u.avg + k.avg) / 2 : (u.avg || k.avg);
+              const pr = predikat(akhir);
+              const bh = perilakuSummary(a);
+              return `
+              <tr>
+                <td class="fz-c1 num"><b>${i+1}</b></td>
+                <td class="fz-c2"><b>${esc(a.nama)}</b></td>
+                <td class="num">${a.jk}</td>
+                <td class="num">${a.kelas || '-'}</td>
+                ${u.items.map(it => `<td class="num">${esc(it.raw || '-')} <span class="pill p-${it.skor}" style="font-size:10.5px;padding:1px 6px">${it.skor}</span></td>`).join('')}
+                <td class="num"><b>${fmtComma(u.avg, 2)}</b></td>
+                <td class="num"><b>${fmtComma(k.avg, 2)}</b></td>
+                <td class="num"><b>${fmtComma(akhir, 2)}</b></td>
+                <td class="num"><span class="pill ${pr.cls}">${pr.label}</span></td>
+                <td class="num"><b>${bh.pred}</b></td>
+              </tr>`;
+            }).join('') : `<tr><td colspan="${NORMA_ATLETIK.length + 9}" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data atlet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  $('#btnExpLeger').onclick = () => {
+    if(typeof XLSX === 'undefined'){ toast('Pustaka Excel tidak tersedia'); return; }
+    const rows = S.atlet.map((a, i) => {
+      const u = umumStats(a);
+      const k = kecabStats(a);
+      const akhir = (u.avg && k.avg) ? (u.avg + k.avg) / 2 : (u.avg || k.avg);
+      const obj = { 'No': i + 1, 'Nama Atlet': a.nama, 'JK': a.jk, 'Kelas': a.kelas || '' };
+      u.items.forEach(it => { obj[`${it.nama} (Hasil)`] = it.raw; obj[`${it.nama} (Nilai)`] = it.skor; });
+      obj['Rata-Rata Fisik Umum'] = fmtComma(u.avg, 2);
+      obj['Rata-Rata Kecabangan'] = fmtComma(k.avg, 2);
+      obj['Nilai Akhir'] = fmtComma(akhir, 2);
+      obj['Predikat'] = predikat(akhir).label;
+      obj['Perilaku'] = perilakuSummary(a).pred;
+      return obj;
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Leger Atletik');
+    XLSX.writeFile(wb, `Leger_Atletik_${S.identitas.periode}.xlsx`);
+    toast('Leger Excel berhasil diunduh');
+  };
+};
+
+/* 5.8 CETAK RAPORT ATLET (FORMAT A4 BOLAK-BALIK LENGKAP DENGAN IDENTITAS & NIP) */
+let selRaportId = null;
+R.raport = () => {
+  const id = S.identitas;
+  if(!S.atlet.length){
+    $('#page').innerHTML = `<div class="card"><p style="color:var(--muted)">Belum ada data atlet untuk dicetak raportnya.</p></div>`;
+    return;
+  }
+  if(!selRaportId || !S.atlet.some(a => a.id === selRaportId)) selRaportId = S.atlet[0].id;
+  const a = S.atlet.find(x => x.id === selRaportId) || S.atlet[0];
+  const u = umumStats(a);
+  const k = kecabStats(a);
+  const prU = predikat(u.avg);
+  const prK = predikat(k.avg);
+  const bhArr = S.peri[a.id] || PERILAKU_LIST.map(() => '-');
+
+  $('#page').innerHTML = `
+    <div class="card no-print">
+      <div class="card-hd" style="margin-bottom:0">
+        <div>
+          <h2>Pratinjau Cetak Raport Cabang Olahraga Atletik</h2>
+          <p class="sub">Format kertas A4 bolak-balik (Halaman 1 Depan &amp; Halaman 2 Belakang)</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <select class="inp" id="selRaport" style="width:auto;min-width:230px">
+            ${S.atlet.map(x => `<option value="${x.id}" ${x.id===a.id?'selected':''}>${esc(x.nama)} (${x.kelas || 'Tanpa Kelas'})</option>`).join('')}
+          </select>
+          <button type="button" class="btn btn-primary" id="btnPrintRaport">${ic('print')} Cetak Raport A4</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="raport-sheets">
+      <!-- HALAMAN 1: DEPAN -->
+      <div class="a4-page">
+        <span class="page-badge">Halaman 1 · Sisi Depan A4</span>
+        <div class="kop-box">
+          <div class="kop-logo kop-logo-round">${logoSkoSvg('kop')}</div>
+          <div class="kop-txt">
+            <div class="inst">Pemerintah Provinsi Nusa Tenggara Timur · Dinas Pendidikan dan Kebudayaan</div>
+            <div class="school">${esc(id.namaSekolah)}</div>
+            <div class="subkop">Cabang Olahraga Atletik · Tahun Pelajaran ${esc(id.tahunPelajaran)}</div>
+          </div>
+        </div>
+
+        <div class="raport-title">
+          <h3>Laporan Hasil Evaluasi Keberbakatan Olahraga</h3>
+        </div>
+
+        <div class="id-box">
+          <div class="id-row"><span>Nama Atlet</span><span>:</span><span class="id-val-nowrap">${esc(a.nama)}</span></div>
+          <div class="id-row"><span>Cabang Olahraga</span><span>:</span><b>Atletik</b></div>
+          <div class="id-row"><span>Jenis Kelamin</span><span>:</span><span>${a.jk==='P'?'Putri':'Putra'}</span></div>
+          <div class="id-row"><span>Periode Penilaian</span><span>:</span><span>${esc(id.periode)}</span></div>
+          <div class="id-row"><span>Kelas / Norma</span><span>:</span><span>${a.kelas ? `Kelas ${esc(a.kelas)} (Norma ${normaLabel(a.kelas)})` : 'Belum Ditentukan'}</span></div>
+          <div class="id-row"><span>Tahun Pelajaran</span><span>:</span><span>${esc(id.tahunPelajaran)}</span></div>
+        </div>
+
+        <div class="sec-hd">A. Penilaian Tes Fisik Umum</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px">No</th>
+              <th>Item Tes Fisik Umum</th>
+              <th style="width:92px">Satuan</th>
+              <th style="width:82px">Hasil Tes</th>
+              <th style="width:58px">Nilai</th>
+              <th style="width:112px">Kategori</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${u.items.map((it, idx) => `
+              <tr>
+                <td class="num">${idx+1}</td>
+                <td>${esc(it.nama)}</td>
+                <td class="num">${esc(it.satuan)}</td>
+                <td class="num"><b>${esc(it.raw || '-')}</b></td>
+                <td class="num"><b>${it.skor || '-'}</b></td>
+                <td class="num">${esc(it.kat)}</td>
+              </tr>`).join('')}
+            <tr class="row-avg">
+              <td colspan="4" style="text-align:right">Rata-Rata Nilai Tes Fisik Umum</td>
+              <td class="num">${fmtComma(u.avg, 2)}</td>
+              <td class="num">${prU.label} (${prU.eng})</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="sec-hd">B. Penilaian Tes Kecabangan Atletik (${esc(a.nomorSpesialisasi || 'Umum Atletik')})</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px">No</th>
+              <th>Aspek Keterampilan Kecabangan</th>
+              <th style="width:82px">Hasil</th>
+              <th style="width:65px">Nilai</th>
+              <th style="width:125px">Predikat</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${k.list.map((it, idx) => {
+              const prIt = predikat(it.skor);
+              return `
+              <tr>
+                <td class="num">${idx+1}</td>
+                <td>${esc(it.item)}</td>
+                <td class="num"><b>${esc(it.hasil || '-')}</b></td>
+                <td class="num"><b>${it.skor || '-'}</b></td>
+                <td class="num">${it.skor ? `${prIt.label} (${prIt.eng})` : '-'}</td>
+              </tr>`;
+            }).join('')}
+            <tr class="row-avg">
+              <td colspan="3" style="text-align:right">Rata-Rata Nilai Kecabangan Atletik</td>
+              <td class="num">${fmtComma(k.avg, 2)}</td>
+              <td class="num">${prK.label} (${prK.eng})</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- HALAMAN 2: BELAKANG -->
+      <div class="a4-page page-back">
+        <span class="page-badge">Halaman 2 · Sisi Belakang A4</span>
+        <div style="display:flex;justify-content:space-between;border-bottom:1.5px solid #1e3a8a;padding-bottom:4px;margin-bottom:8px;font-size:10.5px;color:#334155">
+          <span>Atlet: <b style="color:#0f172a">${esc(a.nama)}</b> · Cabang Olahraga Atletik</span>
+          <span>Periode ${esc(id.periode)} · TP ${esc(id.tahunPelajaran)}</span>
+        </div>
+
+        <div class="sec-hd">C. Catatan Nilai-Nilai Perilaku Atlet</div>
+        <div class="beh-grid">
+          <table>
+            <thead><tr><th style="width:26px">No</th><th>Indikator Perilaku (1–10)</th><th style="width:44px">Nilai</th></tr></thead>
+            <tbody>
+              ${PERILAKU_LIST.slice(0, 10).map((bTxt, idx) => `
+                <tr><td class="num">${idx+1}</td><td>${esc(bTxt)}</td><td class="num"><b>${esc(bhArr[idx] || '-')}</b></td></tr>`).join('')}
+            </tbody>
+          </table>
+          <table>
+            <thead><tr><th style="width:26px">No</th><th>Indikator Perilaku (11–20)</th><th style="width:44px">Nilai</th></tr></thead>
+            <tbody>
+              ${PERILAKU_LIST.slice(10, 20).map((bTxt, idx) => `
+                <tr><td class="num">${idx+11}</td><td>${esc(bTxt)}</td><td class="num"><b>${esc(bhArr[idx+10] || '-')}</b></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ket-box">
+          <b>Keterangan Predikat Penilaian:</b><br>
+          <b>I. Tes Fisik Umum &amp; Kecabangan:</b> 4,50–5,00 = Sangat Baik (Excellent) | 3,50–4,49 = Baik (Good) | 2,50–3,49 = Cukup (Average) | 1,50–2,49 = Kurang (Poor) | &lt; 1,50 = Sangat Kurang (Very Poor).<br>
+          <b>II. Nilai Perilaku Atlet:</b> SB = Sangat Baik | B = Baik | C = Cukup.
+        </div>
+
+        <div class="ttd-grid">
+          <div class="ttd-box">
+            <div>Mengetahui,<br>Wakasek Kurikulum &amp; Kepelatihan</div>
+            <div class="ttd-space"></div>
+            <div><u><b>${esc(id.wakasek)}</b></u><br>NIP. ${esc(id.nipWakasek)}</div>
+          </div>
+          <div class="ttd-box">
+            <div>${esc(id.tanggalRaport)}<br>Instruktur I Cabang Olahraga Atletik</div>
+            <div class="ttd-space"></div>
+            <div><u><b>${esc(id.instruktur1)}</b></u></div>
+          </div>
+          <div class="ttd-box">
+            <div>Konsultan Olahraga</div>
+            <div class="ttd-space"></div>
+            <div><u><b>${esc(id.konsultan)}</b></u></div>
+          </div>
+          <div class="ttd-box">
+            <div>Instruktur II Cabang Olahraga Atletik</div>
+            <div class="ttd-space"></div>
+            <div><u><b>${esc(id.instruktur2)}</b></u></div>
+          </div>
+          <div class="ttd-box" style="grid-column:1/-1;margin-top:4px">
+            <div>Mengesahkan,<br>Kepala ${esc(id.namaSekolah)}</div>
+            <div class="ttd-space"></div>
+            <div><u><b>${esc(id.kepalaSekolah)}</b></u><br>NIP. ${esc(id.nipKepsek)}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  $('#selRaport').onchange = e => {
+    selRaportId = e.target.value;
+    R.raport();
+  };
+  $('#btnPrintRaport').onclick = () => window.print();
+};
+
+/* 5.9 PEDOMAN PENILAIAN (SELURUH TABEL NORMA SESUAI PROMPT) */
+R.pedoman = () => {
+  $('#page').innerHTML = `
+    <div class="card">
+      <div class="card-hd" style="margin-bottom:0">
+        <div>
+          <h2>Pedoman Penilaian Tes Fisik Umum Cabang Olahraga Atletik</h2>
+          <p class="sub">Standar norma konversi hasil tes fisik umum ke nilai 1–5 untuk Kelas X–XI dan Kelas XII (Norma Puncak).</p>
+        </div>
+      </div>
+    </div>
+
+    ${NORMA_ATLETIK.map((t, idx) => `
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h3>${idx + 1}. ${esc(t.nama)} (Satuan: ${esc(t.satuan)})</h3>
+            <p class="sub">Sumber: ${esc(t.sumber)}</p>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="norma-table">
+            <thead>
+              <tr>
+                <th rowspan="2" class="num th-navy" style="width:46px">No</th>
+                <th rowspan="2" class="th-navy" style="width:130px">Kategori</th>
+                <th rowspan="2" class="num th-navy" style="width:70px">Nilai</th>
+                <th colspan="2" class="num th-teal">Kelas X–XI</th>
+                <th colspan="2" class="num th-purple">Kelas XII (Norma Puncak)</th>
+              </tr>
+              <tr>
+                <th class="num th-teal-sub">Putra</th>
+                <th class="num th-teal-sub">Putri</th>
+                <th class="num th-purple-sub">Putra</th>
+                <th class="num th-purple-sub">Putri</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[0, 1, 2, 3, 4].map(rowIdx => {
+                const rPaX = t.pa_x[rowIdx];
+                const rPiX = t.pi_x[rowIdx];
+                const rPa12 = t.pa_12[rowIdx];
+                const rPi12 = t.pi_12[rowIdx];
+                return `
+                <tr>
+                  <td class="num">${rowIdx + 1}</td>
+                  <td><b>${esc(rPaX.kat)}</b></td>
+                  <td class="num"><span class="pill p-${rPaX.s}">${rPaX.s}</span></td>
+                  <td class="num"><b>${esc(rPaX.r)}</b></td>
+                  <td class="num"><b>${esc(rPiX.r)}</b></td>
+                  <td class="num"><b>${esc(rPa12.r)}</b></td>
+                  <td class="num"><b>${esc(rPi12.r)}</b></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`).join('')}`;
+};
+
+/* ============================================================================
+   6. ROUTER UTAMA APLIKASI
+   ============================================================================ */
+function go(){
+  if(!S.session){
+    renderLogin();
+    hydrateLogoCanvases();
+    return;
+  }
+  renderShell();
+  renderSide();
+  const h = (location.hash || '#dashboard').replace('#', '');
+  const fn = R[h] || R.dashboard;
+  fn();
+  hydrateLogoCanvases();
+}
+
+window.addEventListener('hashchange', go);
+go();
+</script>
+</body>
+</html>
